@@ -137,13 +137,13 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.locator('#pageList .page-row').nth(3).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(500);
     const tb = await p.evaluate(() => Revival.getCurrentPage().objects.find(o => o.kind === 'table')?.id);
     const cell = p.locator(`#stageHost .rv-object[data-object-id="${tb}"] [data-table-row="1"][data-table-col="1"]`).first();
-    await cell.click(); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.keyboard.press('Control+a'); await p.keyboard.type('셀ESC'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
-    ok(await p.evaluate(id => Revival.getCurrentPage().objects.find(o => o.id === id).table.cells[1][1], tb) === '셀ESC', '표 칸 Esc → 저장');
+    await p.evaluate(id => Revival.selectOne(id), tb); await p.waitForTimeout(200); await cell.dblclick(); await p.waitForTimeout(300); await p.evaluate(() => getSelection().selectAllChildren(document.activeElement)); await p.keyboard.type('셀ESC'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    { const v = await p.evaluate(id => Revival.getCurrentPage().objects.find(o => o.id === id).table.cells[1][1], tb); ok(v === '셀ESC', '표 칸 Esc → 저장', JSON.stringify(v)); }
     // 흐름도 칸
     await p.locator('#pageList .page-row').nth(6).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(500);
     const fl = await p.evaluate(() => Revival.getCurrentPage().objects.find(o => o.kind === 'flow')?.id);
     const node = p.locator(`#stageHost .rv-object[data-object-id="${fl}"] .rv-flow-node`).nth(1);
-    if (await node.count()) { await node.click(); await p.waitForTimeout(250); await p.keyboard.press('Enter'); await p.waitForTimeout(300); await p.keyboard.press('Control+a'); await p.keyboard.type('흐름ESC'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    if (await node.count()) { await node.click(); await p.waitForTimeout(250); await node.click(); await p.waitForTimeout(250); await p.keyboard.press('Enter'); await p.waitForTimeout(300); await p.keyboard.press('Control+a'); await p.keyboard.type('흐름ESC'); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
       ok(await p.evaluate(id => JSON.stringify(Revival.getCurrentPage().objects.find(o => o.id === id).flow).includes('흐름ESC'), fl), '흐름도 칸 Esc → 저장'); }
     else ok(false, '흐름도 칸 찾기');
     // 단축키 표 문구
