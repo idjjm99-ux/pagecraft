@@ -212,7 +212,8 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await pop.waitForTimeout(1300); let t1 = await pop.textContent('#pvElapsed'); ok(/^\d\d:\d\d$/.test(t1) && t1 !== '00:00', '지난 시간 흐름', t1);
   await pop.click('#pvPause'); t1 = await pop.textContent('#pvElapsed'); await pop.waitForTimeout(1300); ok(await pop.textContent('#pvElapsed') === t1 && await pop.textContent('#pvPause') === '계속', '멈춤 → 시간 멈춤');
   await pop.click('#pvReset'); ok(await pop.textContent('#pvElapsed') === '00:00', '0부터');
-  await pop.click('#pvPause'); await pop.waitForTimeout(1200); ok(await pop.textContent('#pvElapsed') !== '00:00', '계속 → 다시 흐름');
+  // 시간 표시는 0.5초마다 갱신 → '계속' 뒤 1.0~1.5초에 00:01. 고정 1.2초 대기는 갱신 위상에 따라 갈려(v12.51) 최대 3초 기다림
+  await pop.click('#pvPause'); ok(await pop.waitForFunction(() => document.getElementById('pvElapsed').textContent !== '00:00', null, { timeout: 3000 }).then(() => true, () => false), '계속 → 다시 흐름');
   ok(/\d/.test(await pop.textContent('#pvClock')), '지금 시각 표시');
   const f0 = await pop.evaluate(() => parseFloat(document.getElementById('pvNotes').style.fontSize)); await pop.click('#pvFontUp'); await pop.click('#pvFontUp');
   const f1 = await pop.evaluate(() => parseFloat(document.getElementById('pvNotes').style.fontSize)); ok(f1 === f0 + 4, '메모 글씨 크게', `${f0}→${f1}`);
