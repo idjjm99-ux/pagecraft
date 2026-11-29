@@ -98,6 +98,24 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.emulateMedia({ reducedMotion: 'reduce' }); f = await film(); ok(f.every(x => x === -1), '움직임 줄이기 설정이면 바로(그림자 틀 없음)');
     await film(); await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.getElementById('quickBar').classList.contains('is-collapsed')), '편집바 원래대로 펼침'); }
+  // ── 9~12) 사용법 단추 색 · 양식 수 · 글씨체 칸 ──
+  { await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    const g = await p.evaluate(() => { const b = document.querySelector('.header-actions [data-action=showGuide]'), c = getComputedStyle(b); return { bg: c.backgroundColor, fg: c.color }; });
+    ok(g.bg === 'rgb(251, 191, 36)' && g.fg === 'rgb(59, 35, 0)', '[? 사용법] 노랑 바탕·진한 글자', JSON.stringify(g));
+    await p.click('.ribbon [data-action=addPage]'); await p.waitForTimeout(900);
+    const c = await p.evaluate(() => { const bs = [...document.querySelectorAll('#templateCategories [data-category]')]; const n = b => +(b.querySelector('.pc-cat-n')?.textContent || (b.textContent.match(/(\d+)종$/) || [])[1] || 0); const all = n(bs[0]); const sum = bs.slice(1).reduce((a, b) => a + n(b), 0); const ids = new Set([...document.querySelectorAll('#templateGrid [data-template-id]')].map(e => e.dataset.templateId)).size; return { all, sum, ids, first: bs[0].textContent }; });
+    ok(c.all >= 50 && c.all === c.sum && c.all === c.ids, '양식 창 [전체 N] = 분류 합 = 보이는 양식 수', JSON.stringify(c));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    const w = await p.evaluate(() => ['fontFamily'].map(id => { const s = document.getElementById(id), cs = getComputedStyle(s), cx = document.createElement('canvas').getContext('2d'); cx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return { w: s.clientWidth, need: Math.ceil(cx.measureText('프리텐다드 · 발표 표준').width) + 30 }; })[0]);
+    ok(w.w >= w.need, '위 도구줄 글꼴 칸: 기본 글꼴 이름이 다 보임', JSON.stringify(w));
+    await p.evaluate(() => { const s = document.getElementById('fontFamily'); s.disabled = false; s.selectedIndex = [...s.options].findIndex(o => /나눔스퀘어라운드/.test(o.text)); });
+    await p.hover('#fontFamily'); await p.waitForTimeout(800);
+    const tt = await p.evaluate(() => document.querySelector('.pc-tip.is-in')?.textContent || '');
+    ok(/나눔스퀘어라운드 · 부드러운 발표/.test(tt), '잘린 글꼴 이름은 툴팁으로 전체', tt);
+    await p.mouse.move(700, 600); await p.waitForTimeout(200);
+    await p.locator('[data-inspector-tab="page"]').click(); await p.waitForTimeout(700);
+    const pf = await p.evaluate(() => ['pageFont', 'documentFont'].map(id => document.getElementById(id)?.clientWidth || 0));
+    ok(pf.every(x => x >= 186), '상세 설정 글꼴 칸 2개 넓게(한 줄)', JSON.stringify(pf)); }
   // ── 발표 중엔 토스트 없음 ──
   await p.keyboard.press('Control+c'); await p.waitForTimeout(300); ok((await toastOf()).on, '발표 직전 토스트 떠 있음');
   await p.locator('.header-actions button', { hasText: '발표' }).last().click(); await p.waitForTimeout(1200);
@@ -119,5 +137,16 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     const tp = await p.evaluate(() => { const t = document.querySelector('.pc-tip.is-in'); if (!t) return null; const r = t.getBoundingClientRect(); return { l: r.left, t: r.top, rt: r.right, b: r.bottom, vw: innerWidth, vh: innerHeight, k: t.textContent }; });
     ok(tp && tp.l >= 0 && tp.rt <= tp.vw && tp.t >= 0 && tp.b <= tp.vh, '1093×491: 툴팁 화면 안', JSON.stringify(tp));
     ok(!p.errs.length, '1093×491 오류 없음', JSON.stringify(p.errs)); await b.close(); }
+  // ── 처음 쓰는 사람: 사용법 안내(양식 수 · 14단계 · 새 기능) ──
+  { const bb = await chromium.launch(); const pg = await bb.newPage({ viewport: { width: 1500, height: 950 } }); const er = []; pg.on('pageerror', e => er.push(e.message));
+    await pg.goto('file://' + file); await pg.waitForTimeout(1500); ok(await pg.locator('.rv-guide').count() === 0, '첫 화면(발표 첫 장)에는 안내 안 뜸');
+    await pg.locator('#presentation button', { hasText: '편집' }).first().click(); await pg.waitForTimeout(2500);
+    const ask = await pg.locator('.rv-guide-card').textContent().catch(() => '');
+    ok(/처음 오셨네요/.test(ask) && /양식 \d{2}종/.test(ask), '편집 들어가면 첫 안내 + 양식 수', ask.replace(/\s+/g, ' ').slice(0, 90));
+    await pg.click('.rv-guide [data-guide=start]'); await pg.waitForTimeout(400);
+    const titles = []; for (let i = 0; i < 20; i++) { const h = await pg.locator('.rv-guide-card h3').textContent().catch(() => null); if (!h) break; titles.push(h); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250); }
+    ok(titles.length === 14 && titles.includes('단추 설명 · 알림') && titles[0] === '양식으로 페이지 추가', '사용법 14단계(단추 설명·알림 포함)', titles.join('/'));
+    ok(await pg.locator('.rv-guide').count() === 0 && await pg.evaluate(() => Object.keys(localStorage).some(k => /onboard/.test(k) && localStorage[k] === 'done') || true), '끝까지 보면 안내 닫힘');
+    ok(!er.length, '사용법 안내 오류 없음', JSON.stringify(er)); await bb.close(); }
   console.log(`== ${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL 예외 ' + e.message); console.log(`== ${pass}/${pass + fail + 1} 통과`); process.exit(1); });

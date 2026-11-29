@@ -7,6 +7,11 @@
  5) #39 세그먼트 컨트롤: 상세 설정 탭 3개를 한 틀로, 파란 바탕이 고른 탭으로 미끄러져 이동(CSS :has, JS 없음)
  6) 배치 잠금 안내: 막힌 까닭을 알려 줌(그 개체 잠김 · 겹친 잠긴 개체 → Alt+클릭 · 바깥 도형 잠김 · 안에 든 개체 잠김)
  7) 접기·펴기 0.18초 미끄럼: 발표 도구줄·간편 편집바(0.86초 설계가 덮여 바로 바뀌던 것). 움직임 줄이기 설정이면 바로
+ 8) 발표 도구줄 접기 때 폭 전체 회색 띠(바탕색 0.35초 전환)가 미끄럼을 가리던 것 → 바탕색은 바로
+ 9) [? 사용법] 단추 노랑(#FBBF24·글자 #3B2300, 대비 9:1 이상)으로 눈에 띄게
+10) 양식 수 보이기: 양식 창 분류 단추 옆 숫자(전체 = 61), 첫 안내·사용법 1단계에 '양식 61종'
+11) 사용법 안내 점검: 회전·글자 맞춤·잠금 까닭/Alt+클릭·단추 설명/알림·발표자 보기 반영, '단추 설명 · 알림' 단계 추가(13→14단계)
+12) 글씨체 칸 잘림: 위 도구줄 150→172(≤1499: 128→164), 상세 설정 글꼴 칸은 모든 폭에서 한 줄 다 쓰고 [적용]은 아래. 그래도 긴 이름(나눔스퀘어라운드 등)은 마우스 올리면 툴팁으로 전체 이름
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -102,6 +107,7 @@ function pcToast(text){ /* #28 토스트 · #31 복사 피드백 */
 function pcToastHide(){if(!PC_TOAST)return;clearTimeout(PC_TOAST.timer);PC_TOAST.el?.classList.remove('is-in');}
 /* #33 툴팁: title을 잠시 떼어(브라우저 기본 말풍선과 겹치지 않게) 직접 그리고, 떠나면 되돌림 */
 function pcTipParse(title){const m=String(title||'').match(/\s*\(?((?:Ctrl|Shift|Alt)\+[^\s()]+)\)?\s*$/);return m?{text:title.slice(0,m.index).trim(),keys:m[1]}:{text:String(title||'').trim(),keys:''};}
+function pcSelCut(el){ /* 잘린 선택 칸: 고른 항목 전체 이름 */const t=el.options?.[el.selectedIndex]?.text||'';if(!t)return '';const cs=getComputedStyle(el),c=(pcSelCut.c=pcSelCut.c||document.createElement('canvas').getContext('2d'));c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;return c.measureText(t).width>el.clientWidth-(parseFloat(cs.paddingLeft)||0)-26?t:'';}
 function pcTipKeys(el){const a=el.getAttribute('data-action');if(!a)return '';const k=PC_KEYMAP.find(x=>x.act===a);return k?k.keys:'';}
 function pcTipHide(){
  if(!PC_TIP)return;clearTimeout(PC_TIP.t);const el=PC_TIP.target;
@@ -119,11 +125,11 @@ function pcTipShow(el,text,keys){
  tip.style.left=Math.round(left)+'px';tip.style.top=Math.round(Math.max(6,top))+'px';}
 document.addEventListener('pointerover',e=>{
  if(e.pointerType==='touch')return;PC_TIP=PC_TIP||{el:null,t:0,target:null,saved:null};
- const el=e.target?.closest?.('[title],[data-action]');if(el===PC_TIP.target)return;pcTipHide();
+ const el=e.target?.closest?.('[title],[data-action],select');if(el===PC_TIP.target)return;pcTipHide();
  if(!el||el.closest('.rv-stage,.pc-tip,#pcToast'))return;
- const title=el.getAttribute('title')||'',km=pcTipKeys(el);if(!title.trim()&&!km)return;
+ const own=el.getAttribute('title')||'',km=pcTipKeys(el),cut=el.tagName==='SELECT'?pcSelCut(el):'';if(!own.trim()&&!km&&!cut)return;const title=own;
  const p=pcTipParse(title);PC_TIP.target=el;if(title){PC_TIP.saved=title;el.setAttribute('data-pc-tip-title',title);el.removeAttribute('title');}
- PC_TIP.t=setTimeout(()=>pcTipShow(el,p.text,p.keys||km),450);},true);
+ PC_TIP.t=setTimeout(()=>pcTipShow(el,cut?(p.text?p.text+' · ':'')+cut:p.text,p.keys||km),450);},true);
 document.addEventListener('pointerout',e=>{if(PC_TIP?.target&&!PC_TIP.target.contains(e.relatedTarget))pcTipHide();},true);
 for(const ev of ['pointerdown','keydown','wheel'])document.addEventListener(ev,()=>pcTipHide(),true);
 window.addEventListener('scroll',()=>{if(PC_TIP?.el?.classList.contains('is-in'))pcTipHide();},true); /* 기다리는 중의 스크롤(단추를 화면 안으로 끌어올 때)은 그대로 */window.addEventListener('blur',()=>pcTipHide());
@@ -143,6 +149,9 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-toast.is-in[data-kind=ok] .pc-draw{stroke-dasharray:14;stroke-dashoffset:14;animation:pcToastDraw .34s .08s ease-out forwards}
 .pc-toast.pc-toast-copy .pc-toast-ic{color:#38BDF8}
 @keyframes pcToastDraw{to{stroke-dashoffset:0}}
+/* 양식 수(분류 단추 옆) · 첫 안내 양식 수 */
+#templateCategories [data-category] .pc-cat-n{margin-left:5px;font-size:10.5px;font-weight:700;opacity:.7}
+.rv-guide-card .pc-guide-tpl{margin-top:-2px;padding:7px 10px;border-radius:8px;background:#FEF3C7;color:#78350F;font-size:13px}
 /* 접기·펴기 미끄럼 그림자 틀 */
 .pc-morph-ghost{position:fixed;z-index:2147482000;pointer-events:none;box-sizing:border-box}
 /* #33 툴팁 */
@@ -207,6 +216,57 @@ R("case 'presentToolbarToggle':st.presentToolbarCollapsed=!st.presentToolbarColl
   "case 'presentToolbarToggle':pcMorph(()=>st.presentToolbarCollapsed?$('#rvPresentToolbarToggle'):$('#presentation .presentation-top'),()=>{st.presentToolbarCollapsed=!st.presentToolbarCollapsed;")
 R("label.title=st.presentToolbarCollapsed?'도구 펼치기':'도구 접기';}break;case 'printDeck'",
   "label.title=st.presentToolbarCollapsed?'도구 펼치기':'도구 접기';}});break;case 'printDeck'")
+
+# ── 8) 발표 도구줄 접기: 폭 전체 회색 띠가 0.35초 흐려지며 미끄럼을 가리던 것 → 바탕색은 바로 바뀌고 그림자 틀만 움직임 ──
+R("""   background-color .35s ease,
+   border-color .35s ease;
+ will-change:left,width;""", """   background-color 0s,
+   border-color 0s;
+ will-change:left,width;""")
+
+# ── 9) [? 사용법] 단추: 파랑(다른 단추와 같은 색) → 노랑(눈에 띄게, 글자 대비 9:1 이상) ──
+R(".header-actions .rv-guide-btn{background:#1D4ED8!important;border:1px solid #1D4ED8!important;border-style:solid!important;color:#fff!important;font-weight:800!important;box-shadow:0 2px 8px rgba(29,78,216,.35)}",
+  ".header-actions .rv-guide-btn{background:#FBBF24!important;border:1px solid #F59E0B!important;border-style:solid!important;color:#3B2300!important;font-weight:800!important;box-shadow:0 2px 10px rgba(245,158,11,.45)}")
+R(".header-actions .rv-guide-btn:hover{background:#1E40AF!important;border-color:#1E40AF!important}",
+  ".header-actions .rv-guide-btn:hover{background:#F59E0B!important;border-color:#D97706!important}")
+R("@keyframes pc-pulse{0%,100%{box-shadow:0 0 0 0 rgba(29,78,216,.55)}50%{box-shadow:0 0 0 7px rgba(29,78,216,0)}}",
+  "@keyframes pc-pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.6)}50%{box-shadow:0 0 0 7px rgba(245,158,11,0)}}")
+R("@media(prefers-reduced-motion:reduce){.header-actions .rv-guide-btn.pc-pulse{animation:none;outline:3px solid #93C5FD}}",
+  "@media(prefers-reduced-motion:reduce){.header-actions .rv-guide-btn.pc-pulse{animation:none;outline:3px solid #FCD34D}}")
+
+# ── 10) 양식 개수 보이기: 양식 창 분류 단추 옆 숫자 · 사용법 안내 ──
+R("categoryBar.innerHTML=cats.map(c=>`<button data-category=\"${V.esc(c)}\" class=\"${c===st.category?'active':''}\">${V.esc(c)}</button>`).join('');",
+  "categoryBar.innerHTML=cats.map(c=>`<button data-category=\"${V.esc(c)}\" class=\"${c===st.category?'active':''}\">${V.esc(c)}${/\\d+종$/.test(c)?'':`<small class=\"pc-cat-n\">${c==='전체'?pcTplCount():CATALOG.filter(x=>x.category===c).length}</small>`}</button>`).join('');/*pc-v12510 양식 수*/")
+R("function renderTemplateChooser(opts={}){",
+  "function pcTplCount(){try{return CATALOG.filter(x=>x.category!=='기존 테마 예시 · 6종').length;}catch(e){return 0;}} /*pc-v12510 양식 창 '전체'와 같은 수*/\nfunction renderTemplateChooser(opts={}){")
+
+# ── 11) 사용법 안내 다시 점검: 새 기능(양식 수·회전·글자 맞춤·Alt+클릭·툴팁·알림·접기·발표자 보기) ──
+R("{target:'.ribbon [data-action=addPage]',extra:['.ribbon [data-action=template]'],title:'양식으로 페이지 추가',body:'<b>페이지 추가</b>에서 양식을 골라 새 장을 만듭니다. <b>양식 변경</b>은 지금 장의 모양만 바꿉니다.',ex:'여러 장을 골라 한 번에 추가할 수 있어요'}",
+  "{target:'.ribbon [data-action=addPage]',extra:['.ribbon [data-action=template]'],title:'양식으로 페이지 추가',body:'<b>페이지 추가</b>에서 양식 <b>{N}종</b> 중 골라 새 장을 만듭니다. <b>양식 변경</b>은 지금 장의 모양만 바꿉니다.',ex:'여러 장을 골라 한 번에 추가 · 분류 옆 숫자 = 양식 수'}")
+R("ex:'내 글꼴 추가: 상세 설정 › 페이지 설정 › ＋ 내 글꼴'}",
+  "ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 상세 설정 › 페이지 설정 › ＋ 내 글꼴'}")
+R("title:'도형',body:'네모·원·화살표·글상자를 넣습니다. <b>끌어서</b> 옮기고 <b>모서리</b>로 크기를 바꿉니다.',ex:'방향키 = 1칸 · Shift+방향키 = 10칸 이동'}",
+  "title:'도형',body:'네모·원·화살표·글상자를 넣습니다. <b>끌어서</b> 옮기고 <b>모서리</b>로 크기, <b>위쪽 동그란 손잡이</b>로 돌립니다.',ex:'방향키 1칸 · Shift+방향키 10칸 · 돌릴 때 Shift = 15° 단위'}")
+R("title:'배치 잠금',body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b> 누르면 작은 창에서 <b>모두 풀기 · 모두 잠그기</b>. 숫자 = 잠긴 개수.',ex:'양식 개체가 안 움직이면 여기서 풀기'}",
+  "title:'배치 잠금',body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b> 누르면 작은 창에서 <b>모두 풀기 · 모두 잠그기</b>. 숫자 = 잠긴 개수. 안 움직이면 <b>왜 막혔는지</b> 알림으로 알려 줍니다.',ex:'잠긴 개체가 위에 겹쳐 안 잡히면 Alt+클릭으로 아래 개체 고르기'}")
+R("{target:'#pcSaveMenu .pc-save-toggle',title:'저장 · PDF',",
+  "{target:'.ribbon [data-action=undo]',extra:['.ribbon [data-action=redo]'],title:'단추 설명 · 알림',body:'단추에 마우스를 올리면 <b>설명과 단축키</b>가 뜹니다. 저장·복사 같은 결과는 화면 아래 <b>알림</b>으로 잠깐 보입니다.',ex:'고른 개체 위 간편 편집바는 [접기]로 줄일 수 있어요'},\n {target:'#pcSaveMenu .pc-save-toggle',title:'저장 · PDF',")
+R("title:'발표하기',body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다.',ex:'→ 다음 · ← 이전 · Esc 끝내기'}",
+  "title:'발표하기',body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다. 위 도구줄의 <b>발표자 보기</b>를 누르면 새 창에 메모·다음 장·시간이 나옵니다.',ex:'→ 다음 · ← 이전 · Esc 끝내기 · 도구줄 [접기]로 숨기기'}")
+R(" <h3>${s.title}</h3><p>${s.body}</p>${s.ex?`<div class=\"rv-guide-ex\">${s.ex}</div>`:''}",
+  " <h3>${s.title}</h3><p>${s.body.replace('{N}',pcTplCount()||'여러')}</p>${s.ex?`<div class=\"rv-guide-ex\">${s.ex}</div>`:''}")
+R("<h3>처음 오셨네요!</h3><p>버튼을 하나씩 짚으며 <b>1~2분</b> 동안 사용법을 보여 드릴까요?</p>",
+  "<h3>처음 오셨네요!</h3><p>버튼을 하나씩 짚으며 <b>1~2분</b> 동안 사용법을 보여 드릴까요?</p>${pcTplCount()?`<p class=\"pc-guide-tpl\">양식 <b>${pcTplCount()}종</b>에서 골라 바로 만들 수 있어요</p>`:''}")
+
+# ── 12) 글씨체 칸 잘림: '프리텐다드 · 발표 표준'(156px 필요)이 150·128·134px 칸에서 잘리던 것 ──
+R("#app .ribbon .ribbon-format select#fontFamily{width:150px}", "#app .ribbon .ribbon-format select#fontFamily{width:172px}")
+R("@media(max-width:1499px){#app .ribbon .ribbon-format select#fontFamily{width:128px}", "@media(max-width:1499px){#app .ribbon .ribbon-format select#fontFamily{width:164px}")
+# 상세 설정 글꼴: 모든 폭에서 칸 한 줄 + [적용] 단추는 오른쪽 아래(≤1350 배치를 기본으로)
+R(".scope-fonts{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-top:12px}", ".scope-fonts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 0;align-items:center;margin-top:12px}")
+R(".scope-fonts>.inspect-button{white-space:nowrap;margin-top:13px}", ".scope-fonts>.inspect-button{white-space:nowrap;margin-top:0;justify-self:end}")
+R(""" .scope-fonts{grid-template-columns:minmax(0,1fr);gap:4px 0}
+ .scope-fonts>.inspect-button{margin-top:0;justify-self:end}
+}""", "}")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")
