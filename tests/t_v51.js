@@ -64,7 +64,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     const b2 = await chromium.launch(); const q = await b2.newPage({ viewport: { width: 1500, height: 950 } }); await q.goto('file://' + sp); await q.waitForTimeout(2500);
     const v = await q.evaluate(() => { const P = document.getElementById('presentation'), e = P.querySelector('.presentation-edit-btn'); return { pres: !P.hidden, guide: !!document.querySelector('.rv-guide'), bg: e && getComputedStyle(e).backgroundColor }; });
     ok(v.pres && !v.guide, '저장한 파일 = 발표 첫 장으로 시작(안내 없음)', JSON.stringify(v));
-    ok(v.bg === 'rgb(251, 191, 36)', '발표 [✎ 편집] 단추 노랑(눈에 띄게)', v.bg); await b2.close(); }
+    ok(v.bg === 'rgb(52, 79, 206)', '발표 [✎ 편집] 단추 = 테마 색(#344FCE)', v.bg); await b2.close(); }
   await p.mouse.move(700, 600); await p.waitForTimeout(300);
   ok(await p.getAttribute('[data-action="undo"]', 'title') === '실행 취소 Ctrl+Z' && !(await tipOf()), '마우스 떠나면 title 되돌림 · 툴팁 닫힘');
   ok((await p.evaluate(() => Revival.keymap().filter(k => k.act).map(k => k.act + '=' + k.keys))).join() === 'saveHTML=Ctrl+S,copyObject=Ctrl+D,deleteObject=Delete·Backspace', '단축키 표 act 3개(툴팁이 읽음)');
@@ -90,8 +90,15 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
       ok(await p.evaluate(id => !Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.frame), '양식 틀 잠금 풂(안의 개체는 잠김)');
       m = await drag(cx, cy);
       const of = await p.evaluate(() => ({ acts: [...document.querySelectorAll('#pcToast .pc-toast-act button')].map(b => b.textContent), pe: getComputedStyle(document.getElementById('pcToast')).pointerEvents, flash: [...document.querySelectorAll('.pc-lock-flash')].map(e => e.dataset.action).sort().join() }));
-      ok(of.acts.join() === '이것만 풀기,이 페이지 모두 풀기' && of.pe === 'auto', '잠금 알림에 [이것만 풀기]·[이 페이지 모두 풀기]', JSON.stringify(of));
+      ok(of.acts.join() === '이것만 풀기,이 페이지 모두 풀기,그대로 두기' && of.pe === 'auto', '잠금 알림에 [이것만 풀기]·[이 페이지 모두 풀기]·[그대로 두기]', JSON.stringify(of));
       ok(of.flash === 'locked,pageLockMenu', '위 [배치 잠금]·간편 편집바 자물쇠 둘 다 깜빡임', of.flash);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => !document.getElementById('pcToast').classList.contains('is-in')), 'Esc → 풀기 알림 바로 닫힘(안 풀고 넘어감)');
+      m = await drag(cx, cy); await p.mouse.click(700, 120); await p.waitForTimeout(200);
+      ok(await p.evaluate(() => !document.getElementById('pcToast').classList.contains('is-in')), '알림 밖 클릭 → 닫힘');
+      m = await drag(cx, cy); await p.click('#pcToast .pc-toast-act button >> nth=2'); await p.waitForTimeout(200);
+      ok(await p.evaluate(id => !document.getElementById('pcToast').classList.contains('is-in') && Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.kid), '[그대로 두기] → 닫히고 잠금 그대로');
+      m = await drag(cx, cy);
       await p.click('#pcToast .pc-toast-act button >> nth=0'); await p.waitForTimeout(400);
       ok(await p.evaluate(id => !Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.kid), '[이것만 풀기] → 그 개체만 풀림');
       await p.keyboard.press('Control+z'); await p.waitForTimeout(400);

@@ -13,9 +13,9 @@
 11) 사용법 안내 점검: 회전·글자 맞춤·잠금 까닭/Alt+클릭·단추 설명/알림·발표자 보기 반영, '단추 설명 · 알림' 단계 추가(13→14단계)
 12) 글씨체 칸 잘림: 위 도구줄 150→172(≤1499: 128→164), 상세 설정 글꼴 칸은 모든 폭에서 한 줄 다 쓰고 [적용]은 아래(1351~1398: 156, 글자 크기 54→44·투명도 100→80으로 줄 수 그대로). 그래도 긴 이름(나눔스퀘어라운드 등)은 마우스 올리면 툴팁으로 전체 이름
 13) 시작 화면: 처음 받은 파일 = 편집 화면, HTML로 저장한 파일(data-pc-saved) = 발표 첫 장. 발표 [✎ 편집] 단추 강조
-14) 사용법 다듬기: 1단계 양식 썸네일 6장(분류마다 1장, 3열)+'외 N종', 10단계 미디어 단추만 강조, 12단계 '실행 취소 · 다시 실행' 설명. 발표 [편집] 단추 노랑
+14) 사용법 다듬기: 1단계 양식 썸네일 6장(분류마다 1장, 3열)+'외 N종', 10단계 미디어 단추만 강조, 12단계 '실행 취소 · 다시 실행' 설명. 발표 [편집] 단추 = 문서 테마 색 + 흰 테두리·테마색 빛(노랑은 발표 화면과 안 어울림)
 15) 오른쪽 탭 지금 위치 또렷하게: 안 고른 탭 흐린 회색, 고른 탭 굵게 + 파란 바탕 테두리 + 아래 작은 화살표
-16) 잠금에 막히면 위 [배치 잠금]·간편 편집바 자물쇠가 노랗게 깜빡이고, 알림에 [이것만 풀기]·[이 페이지 모두 풀기](이때만 알림 클릭 받음, 7초)
+16) 잠금에 막히면 위 [배치 잠금]·간편 편집바 자물쇠가 노랗게 깜빡이고, 알림에 [이것만 풀기]·[이 페이지 모두 풀기]·[그대로 두기](이때만 알림 클릭 받음, 5초, Esc·알림 밖 클릭 = 닫기)
 17) 간편 편집바 [더보기]·[간단히]도 0.18초 미끄럼
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
@@ -111,11 +111,13 @@ function pcToast(text){ /* #28 토스트 · #31 복사 피드백 */
  pcToastPlace(el);el.classList.add('is-in');
  clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,Math.min(6500,(kind==='warn'?3200:2200)+text.length*45));}
 function pcToastHide(){if(!PC_TOAST)return;clearTimeout(PC_TOAST.timer);PC_TOAST.el?.classList.remove('is-in','has-act');PC_TOAST.el?.querySelector('.pc-toast-act')?.remove();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&PC_TOAST?.el?.classList.contains('has-act')){pcToastHide();e.stopImmediatePropagation();}},true);
+document.addEventListener('pointerdown',e=>{const el=PC_TOAST?.el;if(el?.classList.contains('has-act')&&!el.contains(e.target))pcToastHide();},true);
 function pcToastActions(list){const el=PC_TOAST?.el;if(!el||!el.classList.contains('is-in'))return;el.querySelector('.pc-toast-act')?.remove();
  const box=document.createElement('span');box.className='pc-toast-act';
- for(const a of list){const b=document.createElement('button');b.type='button';b.textContent=a.label;b.addEventListener('click',ev=>{ev.stopPropagation();pcToastHide();a.fn();});box.append(b);}
+ for(const a of list){const b=document.createElement('button');b.type='button';b.textContent=a.label;if(a.quiet)b.className='pc-toast-quiet';b.addEventListener('click',ev=>{ev.stopPropagation();pcToastHide();a.fn();});box.append(b);}
  el.append(box);el.classList.add('has-act');pcToastPlace(el);
- const arm=ms=>{clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,ms);};arm(7000);
+ const arm=ms=>{clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,ms);};arm(5000);
  el.onpointerenter=()=>clearTimeout(PC_TOAST.timer);el.onpointerleave=()=>{if(el.classList.contains('has-act'))arm(2500);};}
 /* #33 툴팁: title을 잠시 떼어(브라우저 기본 말풍선과 겹치지 않게) 직접 그리고, 떠나면 되돌림 */
 function pcTipParse(title){const m=String(title||'').match(/\s*\(?((?:Ctrl|Shift|Alt)\+[^\s()]+)\)?\s*$/);return m?{text:title.slice(0,m.index).trim(),keys:m[1]}:{text:String(title||'').trim(),keys:''};}
@@ -162,6 +164,7 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-toast-act{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
 .pc-toast-act button{border:0;border-radius:8px;padding:6px 11px;font:700 12.5px/1.2 inherit;font-family:inherit;cursor:pointer;background:#FBBF24;color:#3B2300}
 .pc-toast-act button+button{background:rgba(255,255,255,.14);color:#F8FAFC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.pc-toast-act button.pc-toast-quiet{background:transparent;box-shadow:none;color:#CBD5E1;text-decoration:underline;text-underline-offset:3px}
 .pc-toast-act button:hover{filter:brightness(1.08)}
 .pc-toast-act button:focus-visible{outline:2px solid #FDE68A;outline-offset:2px}
 /* 잠금에 막힘: 위 [배치 잠금]·간편 편집바 자물쇠 깜빡임 */
@@ -195,7 +198,8 @@ function pcLockOffer(){ /*pc-v12510 잠금에 막힘: 위 [배치 잠금]·간�
  const ids=[...PC_LOCK_LAST];if(!ids.length||typeof pcToastActions!=='function')return;
  pcToastActions([
   {label:ids.length>1?'이 '+ids.length+'개만 풀기':'이것만 풀기',fn:()=>{const os=ids.map(id=>current().objects.find(o=>o.id===id)).filter(o=>o&&o.locked);if(!os.length)return;mutate(()=>{for(const o of os)o.locked=false;});status('잠금 해제 · '+os.length+'개 (Ctrl+Z로 되돌리기)');}},
-  {label:'이 페이지 모두 풀기',fn:()=>{const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.action='pageUnlockMovables';document.body.append(b);b.click();b.remove();}}]);}
+  {label:'이 페이지 모두 풀기',fn:()=>{const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.action='pageUnlockMovables';document.body.append(b);b.click();b.remove();}},
+  {label:'그대로 두기',quiet:1,fn:()=>{}}]);}
 function pcLockWhy(active,extra,objects,point){ /*pc-v12510 배치 잠금 안내*/
  const nm=o=>{let s=String(M.contentLabel(o)||'').replace(/\s+/g,' ').trim();if(s.length>14)s=s.slice(0,13)+'…';return '「'+(s||M.TYPE_LABEL[o.kind]||'개체')+'」';};
  const lockedBy=o=>{const seen=new Set();let n=o;while(n&&!seen.has(n.id)){if(n.locked)return n;seen.add(n.id);n=n.parentId?objects.get(n.parentId):null;}return null;};
@@ -313,7 +317,7 @@ R("renderAll(); startPresentation(st.project.pages[0].id); // Always launch dire
   "renderAll(); if(document.getElementById('revival-project')?.dataset.pcSaved==='1')startPresentation(st.project.pages[0].id); /*pc-v12510 저장본은 발표 첫 장, 처음 받은 파일은 편집 화면*/")
 # 발표 첫 장의 [✎ 편집] 단추: 연한 파랑 → 진한 파랑(눈에 띄게)
 R("#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#dcebf9!important;border-color:#b8d0e6!important;color:#1b4e74!important}",
-  "#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#FBBF24!important;border-color:#F59E0B!important;color:#3B2300!important;box-shadow:0 2px 10px rgba(245,158,11,.5)}")
+  "#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:var(--rv-present-accent,#344FCE)!important;border-color:var(--rv-present-accent,#344FCE)!important;color:#fff!important;font-weight:800;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--rv-present-accent,#344FCE),0 4px 14px color-mix(in srgb,var(--rv-present-accent,#344FCE) 50%,transparent)}")
 
 # ── 14) 사용법 다듬기: 1단계 양식 썸네일 · 10단계 미디어 단추만 강조 · 12단계 실행 취소 설명 ──
 R("{target:'.ribbon [data-action=media]',extra:['.header-actions [data-action=previewCurrentVideo]'],title:'영상',",
