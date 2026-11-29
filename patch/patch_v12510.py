@@ -24,6 +24,7 @@
 22) 설정 칸 길잡이: 탭을 가리던 말풍선 → 탭 아래 한 줄 안내 + [열기]/[펼치기] 단추
 23) 간편 편집바: 편집 칸보다 넓으면 칸 폭에 맞춰 두 줄, 위치도 칸 안(오른쪽 메뉴 덮지 않음)
 24) 업무 흐름도 글씨색: 선택 단계 [글씨색]·[글씨색 자동], 흐름도 전체 [글씨색 (전체)]·[모두 자동]. 기본값이면 저장 안 함
+25) 고른 도형 우선(회전): 손잡이가 아래·위 도형에 가려지면 맨 위에 보이게 하고 그 자리 누르면 고른 도형이 돌아감. 쌓임 순서·위에 얹힌 글자 누르기는 그대로
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -133,6 +134,17 @@ EXT.on('afterQuickBar',()=>{const bar=document.getElementById('quickBar'),v=docu
   const dh=bar.offsetHeight-h0,T=parseFloat(bar.style.top);if(dh>0&&Number.isFinite(T))bar.style.top=Math.round(Math.max(65,T-dh))+'px';} /* 두 줄로 늘어난 만큼 위로: 고른 개체 안 가림 */
  const r=bar.getBoundingClientRect();let L=parseFloat(bar.style.left);if(!Number.isFinite(L))return;
  if(r.right>vr.right-9)L-=r.right-(vr.right-9);if(L<vr.left+5)L=vr.left+5;if(Math.abs(L-(parseFloat(bar.style.left)||0))>.5)bar.style.left=Math.round(L)+'px';});
+/* 고른 도형 우선(회전): 손잡이가 다른 도형에 가려지면 맨 위에 같은 모양(보기 전용)을 띄우고, 그 자리를 누르면 고른 도형이 돌아감. 쌓임 순서는 그대로 */
+function pcRotGhost(){const host=document.getElementById('stageHost'),stage=host?.querySelector('.rv-stage');host?.querySelectorAll('.pc-rot-ghost').forEach(g=>g.remove());
+ const h=host?.querySelector('.rv-object.rv-selected .pc-rot-handle');if(!h||!stage||document.documentElement.classList.contains('pc-rotating'))return;
+ const r=h.getBoundingClientRect();if(!r.width)return;const c=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!c||c===h||h.contains(c))return;
+ const sr=stage.getBoundingClientRect(),k=sr.width/(stage.offsetWidth||1),g=h.cloneNode(true);g.classList.add('pc-rot-ghost');g.removeAttribute('title');
+ Object.assign(g.style,{left:((r.left-sr.left)/k)+'px',top:((r.top-sr.top)/k)+'px',width:(r.width/k)+'px',height:(r.height/k)+'px',bottom:'auto'});stage.append(g);}
+window.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest?.('.pc-rot-handle:not(.pc-rot-ghost)'))return;
+ const h=document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle');if(!h)return;const r=h.getBoundingClientRect();
+ if(e.clientX<r.left-2||e.clientX>r.right+2||e.clientY<r.top-2||e.clientY>r.bottom+2)return;e.preventDefault();e.stopImmediatePropagation();
+ h.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,button:0,buttons:1,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary}));},true);
+EXT.on('afterMark',()=>requestAnimationFrame(pcRotGhost));EXT.on('afterQuickBar',()=>requestAnimationFrame(pcRotGhost));window.addEventListener('pointerup',()=>setTimeout(pcRotGhost,30),true);window.addEventListener('resize',()=>requestAnimationFrame(pcRotGhost));
 /* 오른쪽 메뉴: 처음 펼칠 땐 잠깐 강하게(pc-just-opened, 기존), 그 뒤엔 지금 작업 칸을 은은하게 계속 표시 */
 var PC_SEC_ON='';
 function pcSecMark(){const ins=document.getElementById('inspector');if(!ins)return;for(const d of ins.querySelectorAll('details.accordion.pc-sec-on'))if(d.dataset.accordion!==PC_SEC_ON||!d.open)d.classList.remove('pc-sec-on');
@@ -217,6 +229,9 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-cue-bar b{font-weight:800}
 .pc-cue-bar button{flex:none;border:0;border-radius:7px;padding:5px 10px;background:#1D4ED8;color:#fff;font:700 12px/1.2 inherit;font-family:inherit;cursor:pointer}
 .pc-cue-bar button:hover{background:#1E40AF}
+/* 가려진 회전 손잡이 대신 보이는 것(누름은 아래 진짜 손잡이로 넘김) */
+#stageHost .pc-rot-handle.pc-rot-ghost{z-index:9500;pointer-events:none}
+html.pc-rotating #stageHost .pc-rot-ghost{display:none}
 /* 오른쪽 메뉴: 지금 작업 칸 은은하게 */
 #inspector details.accordion.pc-sec-on{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc-acc,#2563eb) 28%,transparent);border-radius:10px}
 #inspector details.accordion.pc-sec-on>summary{box-shadow:inset 6px 0 0 var(--acc)}

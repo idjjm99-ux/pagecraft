@@ -147,6 +147,23 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.click('#inspector [data-flow-action="flowTextAuto"]'); await p.waitForTimeout(400);
     ok(await p.evaluate(() => { const o = Revival.getCurrentPage().objects.find(o => o.kind === 'flow'); return !('textColor' in o.flow) && !o.flow.nodes.some(n => 'color' in n); }), '[모두 자동] → 저장값 없음(옛 문서와 같음)');
     await p.keyboard.press('Escape'); await p.locator('#pageList .page-row').first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); }
+  // ── 25) 고른 도형 우선(회전 손잡이 안 가림) ──
+  { await p.keyboard.press('Escape'); const tp = await p.evaluate(() => Revival.getProject().pages.find(q => q.toc)?.id);
+    await p.locator(`#pageList .page-row[data-page-id="${tp}"]`).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(700);
+    const ids = await p.evaluate(() => Revival.getCurrentPage().objects.filter(o => o.role === 'toc-entry').map(o => o.id));
+    const bb = await p.locator(`#stageHost [data-object-id="${ids[2]}"]`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(500);
+    const g = await p.evaluate(() => { const gh = document.querySelector('#stageHost .pc-rot-ghost'), h = document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle:not(.pc-rot-ghost)'); if (!gh || !h) return null; const a = gh.getBoundingClientRect(), b = h.getBoundingClientRect(), t = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); return { dx: Math.round(a.left - b.left), dy: Math.round(a.top - b.top), top: t === gh }; });
+    ok(g && Math.abs(g.dx) <= 1 && Math.abs(g.dy) <= 1 && g.top, '가려진 회전 손잡이 → 맨 위에 같은 자리로 보임', JSON.stringify(g));
+    const hr = await p.evaluate(() => { const r = document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle:not(.pc-rot-ghost)').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    const others = await p.evaluate(id => Revival.getCurrentPage().objects.filter(o => o.id !== id).map(o => o.id + ':' + (o.rotation || 0)).join(), ids[2]);
+    await p.mouse.move(hr.x, hr.y); await p.mouse.down(); await p.mouse.move(hr.x + 80, hr.y - 40, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(400);
+    const rot = await p.evaluate(id => Revival.getCurrentPage().objects.find(o => o.id === id).rotation || 0, ids[2]);
+    ok(rot !== 0 && await p.evaluate(([id, s]) => Revival.getCurrentPage().objects.filter(o => o.id !== id).map(o => o.id + ':' + (o.rotation || 0)).join() === s, [ids[2], others]), '가려진 자리 끌기 → 고른 상자만 회전', String(rot));
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
+    ok(await p.evaluate(id => !(Revival.getCurrentPage().objects.find(o => o.id === id).rotation), ids[2]), 'Ctrl+Z로 회전 되돌림');
+    await p.keyboard.press('Escape'); await p.mouse.click(bb.x - 60, bb.y - 40); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => !document.querySelector('#stageHost .pc-rot-ghost')), '선택 풀면 보조 손잡이 사라짐');
+    await p.locator('#pageList .page-row').first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); }
   // ── 20) 팝업 오른쪽 위 ✕ ──
   { await p.keyboard.press('Escape'); await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(300);
     for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '.ribbon [data-action=symbols]', '#symbolPicker'], ['글씨색', '.ribbon .color-label', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {
