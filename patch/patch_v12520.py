@@ -69,16 +69,22 @@ function pcPasteNewText(raw){const txt=String(raw||'').replace(/\\r\\n?/g,'\\n')
  const fs=28,em=l=>[...l].reduce((a,ch)=>a+(ch.charCodeAt(0)>255?1:.56),0),lines=txt.split('\\n'),w=Math.round(M.clamp(Math.max(...lines.map(em))*fs+36,220,900));
  const rows=lines.reduce((a,l)=>a+Math.max(1,Math.ceil(em(l)*fs/(w-36))),0),h=Math.round(M.clamp(rows*fs*1.45+24,60,700)),pl=pcPastePlace(w,h);
  const o=M.blankObject('text',pl.x,pl.y,w,h);o.text=txt;return pcPasteAdd(o,'붙여넣은 글자로 새 글 상자를 만들었습니다',pl.mp);}
-function pcPasteNewTable(raw){const rows=pcTSV(raw).filter((r,i,a)=>i<a.length-1||r.some(c=>String(c).trim()));if(!rows.length)return false;
- const C=Math.max(...rows.map(r=>r.length)),R=rows.length;if(R>15||C>10){status(`표는 최대 15행 × 10열입니다. 붙여넣을 데이터: ${R}행 × ${C}열`);return false;}
+function pcPasteGrid(raw){if(!/\\t/.test(raw))return null;const rows=pcTSV(raw).filter((r,i,a)=>i<a.length-1||r.some(c=>String(c).trim()));if(!rows.length)return null;
+ const C=rows[0].length;return C>=2&&rows.every(r=>r.length===C)&&rows.some(r=>String(r[0]).trim())?rows:null;}
+function pcPasteNewTable(raw,rows=pcPasteGrid(raw)){if(!rows)return false;
+ const C=rows[0].length,R=rows.length;if(R>15||C>10){status(`표는 최대 15행 × 10열입니다. 붙여넣을 데이터: ${R}행 × ${C}열`);return false;}
  const even=n=>{const a=Array.from({length:n},()=>Math.round(10000/n)/100);a[n-1]=Math.round((100-a.slice(0,-1).reduce((x,y)=>x+y,0))*100)/100;return a;};
  const w=Math.min(900,C*150),h=Math.min(700,R*44),pl=pcPastePlace(w,h),o=M.blankObject('table',pl.x,pl.y,w,h);
- o.table.cells=rows.map(r=>Array.from({length:C},(_,i)=>String(r[i]??'')));o.table.colWidths=even(C);o.table.rowHeights=even(R);
- return pcPasteAdd(o,`붙여넣은 칸으로 새 표(${R}행 × ${C}열)를 만들었습니다`,pl.mp);}""")
+ o.table.cells=rows.map(r=>r.map(c=>String(c??'').slice(0,1000)));o.table.colWidths=even(C);o.table.rowHeights=even(R);
+ const fmt=typeof pcClipFormats==='function'?pcClipFormats(PC_CLIP_HTML,R,C):null;PC_CLIP_HTML='';let nf=0;
+ if(fmt)for(let i=0;i<R;i++)for(let j=0;j<C;j++){const f=fmt[i]?.[j];if(!f||!(f.bold||f.textColor||f.fill))continue;const cs={};if(f.bold)cs.bold=true;if(f.textColor)cs.textColor=f.textColor;if(f.fill){cs.fill=f.fill;cs.gradient=null;}(o.table.cellStyles||={})[i+':'+j]=cs;nf++;}
+ return pcPasteAdd(o,`붙여넣은 칸으로 새 표(${R}행 × ${C}열)를 만들었습니다`+(nf?` · 서식 ${nf}칸 함께`:''),pl.mp);}
+const PC_PASTE_POPS='#symbolPicker:not([hidden]),#placementPicker:not([hidden]),#insertPicker:not([hidden]),#rightMenu:not([hidden]),#pcSavePanel:not([hidden]),#pcLockPop,#pcTcPanel,#pcCcPanel,.rv-guide';""")
 R(""" if(waited){e.preventDefault();pasteSelectedObjects();}}
 window.addEventListener('paste',pcPasteRoute,true);""",
   """ const raw=dt?.getData('text/plain')||'';
- if(text&&!window.pcGridPasteTarget?.()&&!document.querySelector('dialog[open]')&&!(PC_PASTE.unsynced&&st.objectClipboard?.length)){e.preventDefault();e.stopImmediatePropagation();if(/\\t/.test(raw))pcPasteNewTable(raw);else pcPasteNewText(raw);return;}
+ if(text&&!window.pcGridPasteTarget?.()&&!document.querySelector('dialog[open]')&&!(PC_PASTE.unsynced&&st.objectClipboard?.length)){e.preventDefault();e.stopImmediatePropagation();
+  if([...document.querySelectorAll(PC_PASTE_POPS)].some(x=>x.getClientRects().length)){status('열린 창을 닫은 뒤(Esc) 붙여넣으세요.');return;}const grid=pcPasteGrid(raw);if(grid)pcPasteNewTable(raw,grid);else pcPasteNewText(raw);return;}
  if(waited){e.preventDefault();pasteSelectedObjects();}}
 window.addEventListener('paste',pcPasteRoute,true);""")
 R("""does:'복사 / 마우스 위치에 붙여넣기 (표·그래프 선택 중이면 엑셀·시트 칸 붙여넣기, 클립보드에 캡처 그림만 있으면 그림으로)'""",

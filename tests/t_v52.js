@@ -98,6 +98,21 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     // 너무 큰 표
     await blank(); await put({ 'text/plain': Array.from({ length: 16 }, (_, i) => 'a' + i + '\tb').join('\n') }); await p.keyboard.press('Control+v'); await p.waitForTimeout(600);
     ok(await n() === n0 && /15행/.test(await p.evaluate(() => document.querySelector('#saveStatus')?.textContent || '')), '16행 → 안내만, 문서 그대로');
+    // 11열 → 안내만
+    await blank(); await put({ 'text/plain': Array.from({ length: 11 }, (_, i) => 'c' + i).join('\t') }); await p.keyboard.press('Control+v'); await p.waitForTimeout(600);
+    ok(await n() === n0 && /10열/.test(await p.evaluate(() => document.querySelector('#saveStatus')?.textContent || '')), '11열 → 안내만, 문서 그대로');
+    // 탭 들여쓴 글(칸 수 제각각) → 표 아님, 글 상자(탭 그대로)
+    await blank(); await put({ 'text/plain': 'function a() {\n\treturn 1;\n\t\tx();\n}' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(600);
+    L = await last(); ok(L.kind === 'text' && L.text.includes('\treturn 1;'), '탭 들여쓴 글 → 글 상자', JSON.stringify([L.kind, L.text]));
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+    // 엑셀 서식(굵게·글자색·배경색) → 새 표에도
+    await blank(); await put({ 'text/plain': '항목\t값\n가\t10', 'text/html': '<table><tr><td style="font-weight:700;background:#ffff00">항목</td><td style="color:#ff0000">값</td></tr><tr><td>가</td><td>10</td></tr></table>' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(800);
+    { const cs = await p.evaluate(() => Revival.getCurrentPage().objects.at(-1).table?.cellStyles || null); ok(cs && cs['0:0']?.bold && /ff/i.test(cs['0:0']?.fill || '') && /f00|ff0000|255, 0, 0/i.test(cs['0:1']?.textColor || ''), '새 표: 엑셀 서식 함께', JSON.stringify(cs)); }
+    await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
+    // 기호 창 열린 채 Ctrl+V → 새 상자 안 만듦
+    await blank(); await p.click('.ribbon [data-action=symbols]'); await p.waitForTimeout(400); await put({ 'text/plain': '팝업 뒤 글자' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(500);
+    ok(await n() === n0 && await p.evaluate(() => !document.querySelector('#symbolPicker').hidden), '기호 창 열린 채 → 새 상자 안 만듦');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     // 앱 개체 복사 우선순위
     const tid = await p.evaluate(() => Revival.getCurrentPage().objects[0]?.id);
     const ids0 = await p.evaluate(() => Revival.getCurrentPage().objects.map(o => o.id));
@@ -139,6 +154,14 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.dblclick(`#stageHost .rv-object[data-object-id="${id}"]`); await p.waitForTimeout(300);
     await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, isComposing: true })));
     await p.waitForTimeout(200); ok(await p.evaluate(() => !!Revival.getState().editing), '조합 중 Esc → 편집 계속');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    // 새 상자 만들자마자 Esc → 기본 글 그대로 남음(버리지 않음), 편집 끝
+    { const nb = await p.evaluate(() => Revival.getCurrentPage().objects.length); await p.evaluate(() => Revival.makeObject('text')); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+      ok(await p.evaluate(() => Revival.getCurrentPage().objects.length) === nb + 1 && await p.evaluate(() => !Revival.getState().editing), '새 상자 바로 Esc → 상자 남고 편집 끝'); }
+    // keyCode 229(입력기 처리 중) Esc도 무시
+    await p.dblclick(`#stageHost .rv-object[data-object-id="${id}"]`); await p.waitForTimeout(300);
+    await p.evaluate(() => { const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); Object.defineProperty(e, 'keyCode', { get: () => 229 }); document.activeElement.dispatchEvent(e); });
+    await p.waitForTimeout(200); ok(await p.evaluate(() => !!Revival.getState().editing), 'keyCode 229 Esc → 편집 계속');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     // 표 칸
     await p.locator('#pageList .page-row').nth(3).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(500);
