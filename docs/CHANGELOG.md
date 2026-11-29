@@ -109,3 +109,4 @@
   · 회전 보조 손잡이: Shift·Ctrl·⌘·Alt 클릭은 안 가로챔 → 손잡이 자리 아래 개체 여러 개 고르기·Alt+클릭 그대로
   · 시험 t_v46~t_v51·tools/new_patch.py: 발표 화면이 보일 때만 [편집] 누름(시작 화면 바뀜 대응)
   · 시험 t_v48: 발표자 창 '계속 → 다시 흐름' 고정 1.2초 대기 → 최대 3초(0.5초 갱신 위상 따라 갈리던 것)
+- v12.52.0: python3 -I patch/patch_v12520.py PageCraft_v12.51.0_Lite.html PageCraft_v12.52.0_Lite.html (장식선 색·빈 곳 붙여넣기·Esc 저장). 시험 node tests/t_v52.js
