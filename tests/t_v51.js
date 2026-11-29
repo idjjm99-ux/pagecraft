@@ -161,6 +161,12 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(rot !== 0 && await p.evaluate(([id, s]) => Revival.getCurrentPage().objects.filter(o => o.id !== id).map(o => o.id + ':' + (o.rotation || 0)).join() === s, [ids[2], others]), '가려진 자리 끌기 → 고른 상자만 회전', String(rot));
     await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
     ok(await p.evaluate(id => !(Revival.getCurrentPage().objects.find(o => o.id === id).rotation), ids[2]), 'Ctrl+Z로 회전 되돌림');
+    // Shift+클릭은 보조 손잡이가 안 가로챔 → 그 자리 아래 개체가 함께 골라짐(여러 개 고르기 그대로)
+    { await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(400);
+      const hr2 = await p.evaluate(() => { const r = document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle:not(.pc-rot-ghost)').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+      await p.keyboard.down('Shift'); await p.mouse.click(hr2.x, hr2.y); await p.keyboard.up('Shift'); await p.waitForTimeout(400);
+      const s = await p.evaluate(id => ({ n: Revival.getSelected().length, rot: Revival.getCurrentPage().objects.find(o => o.id === id).rotation || 0 }), ids[2]);
+      ok(s.n === 2 && !s.rot, 'Shift+클릭 → 손잡이 자리 아래 개체 함께 고름(회전 안 함)', JSON.stringify(s)); }
     await p.keyboard.press('Escape'); await p.mouse.click(bb.x - 60, bb.y - 40); await p.waitForTimeout(400);
     ok(await p.evaluate(() => !document.querySelector('#stageHost .pc-rot-ghost')), '선택 풀면 보조 손잡이 사라짐');
     await p.locator('#pageList .page-row').first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); }

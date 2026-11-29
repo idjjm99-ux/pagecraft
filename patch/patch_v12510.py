@@ -141,7 +141,7 @@ function pcRotGhost(){const host=document.getElementById('stageHost'),stage=host
  const r=h.getBoundingClientRect();if(!r.width)return;const c=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!c||c===h||h.contains(c))return;
  const sr=stage.getBoundingClientRect(),k=sr.width/(stage.offsetWidth||1),g=h.cloneNode(true);g.classList.add('pc-rot-ghost');g.removeAttribute('title');
  Object.assign(g.style,{left:((r.left-sr.left)/k)+'px',top:((r.top-sr.top)/k)+'px',width:(r.width/k)+'px',height:(r.height/k)+'px',bottom:'auto'});stage.append(g);}
-window.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest?.('.pc-rot-handle:not(.pc-rot-ghost)'))return;
+window.addEventListener('pointerdown',e=>{if(e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('.pc-rot-handle:not(.pc-rot-ghost)'))return;
  const h=document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle');if(!h)return;const r=h.getBoundingClientRect();
  if(e.clientX<r.left-2||e.clientX>r.right+2||e.clientY<r.top-2||e.clientY>r.bottom+2)return;e.preventDefault();e.stopImmediatePropagation();
  h.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,button:0,buttons:1,pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary}));},true);
