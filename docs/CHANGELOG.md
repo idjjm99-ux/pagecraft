@@ -117,4 +117,6 @@
     바깥 글자가 앱 개체 클립보드보다 우선. 단, 앱 복사 표시 글자를 클립보드에 못 썼으면 복사한 개체 우선. [선택 복사] 단추도 복사 경로(execCommand) 사용
   · Esc = 저장하고 편집 끝(글 상자·표 칸·흐름도 칸, 파워포인트와 같음. 예전: 버림). 버리려면 Ctrl+Z. 한글 조합 중 Esc는 무시. 단축키 표 문구
   · Source 묶음: docs/gemini(Gemini용 자료) 뺌
-- v12.53.0: python3 -I patch/patch_v12530.py PageCraft_v12.52.0_Lite.html PageCraft_v12.53.0_Lite.html (길잡이 안내 주황: 열기 단추·안내 줄·가야 할 탭). 시험 node tests/t_v53.js
+- v12.53.0: python3 -I patch/patch_v12530.py PageCraft_v12.52.0_Lite.html PageCraft_v12.53.0_Lite.html (길잡이 안내 주황). 시험 node tests/t_v53.js
+  · 설정 칸 길잡이 파랑 → 주황: 안내 줄(연한 주황 바탕·테두리)·[열기]/[펼치기] 단추(#C2410C, 흰 글씨 대비 5.2)·가야 할 탭/접힌 칸 제목 테두리.
+    파랑은 지금 고른 탭에만 남김(같은 파랑이라 단추가 안 띄던 문제). CSS만, 동작 그대로
