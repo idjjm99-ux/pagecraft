@@ -21,6 +21,8 @@
 19) 오른쪽 메뉴: 처음 펼칠 땐 잠깐 강하게(기존), 그 뒤 지금 작업 칸은 옅은 테두리·굵은 왼쪽 막대로 계속 표시
 20) 팝업 오른쪽 위 ✕ 통일(항목 배치 정리·도형 선택·기호·글씨색·배치 잠금 창). 항목 배치 정리 [취소]는 흰 단추·오른쪽 끝으로 구분
 21) 항목 [＋ 추가] 단추: 항목 안쪽 글자·옆 화살표·번호·바깥 라벨을 골라도 뜸(목차·타임라인·순환)
+22) 설정 칸 길잡이: 탭을 가리던 말풍선 → 탭 아래 한 줄 안내 + [열기]/[펼치기] 단추
+23) 간편 편집바: 편집 칸보다 넓으면 칸 폭에 맞춰 두 줄, 위치도 칸 안(오른쪽 메뉴 덮지 않음)
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -123,6 +125,13 @@ function pcToastActions(list){const el=PC_TOAST?.el;if(!el||!el.classList.contai
  el.append(box);el.classList.add('has-act');pcToastPlace(el);
  const arm=ms=>{clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,ms);};arm(5000);
  el.onpointerenter=()=>clearTimeout(PC_TOAST.timer);el.onpointerleave=()=>{if(el.classList.contains('has-act'))arm(2500);};}
+/* 간편 편집바: 뒤에 붙는 단추([＋ 항목 추가]·[더보기] 등)로 폭이 늘어도 편집 칸 안에(오른쪽 메뉴 안 덮음). 다른 afterQuickBar 뒤에 등록 */
+EXT.on('afterQuickBar',()=>{const bar=document.getElementById('quickBar'),v=document.getElementById('stageViewport');if(!bar||bar.hidden||!v)return;
+ const vr=v.getBoundingClientRect(),avail=Math.floor(vr.width-18);const had=bar.classList.contains('pc-qb-fit');bar.style.removeProperty('width');if(had)bar.classList.remove('pc-qb-fit','rv-qb-wrap');
+ const h0=bar.offsetHeight;if(bar.getBoundingClientRect().width>avail){bar.style.setProperty('width',avail+'px','important');bar.classList.add('pc-qb-fit','rv-qb-wrap');
+  const dh=bar.offsetHeight-h0,T=parseFloat(bar.style.top);if(dh>0&&Number.isFinite(T))bar.style.top=Math.round(Math.max(65,T-dh))+'px';} /* 두 줄로 늘어난 만큼 위로: 고른 개체 안 가림 */
+ const r=bar.getBoundingClientRect();let L=parseFloat(bar.style.left);if(!Number.isFinite(L))return;
+ if(r.right>vr.right-9)L-=r.right-(vr.right-9);if(L<vr.left+5)L=vr.left+5;if(Math.abs(L-(parseFloat(bar.style.left)||0))>.5)bar.style.left=Math.round(L)+'px';});
 /* 오른쪽 메뉴: 처음 펼칠 땐 잠깐 강하게(pc-just-opened, 기존), 그 뒤엔 지금 작업 칸을 은은하게 계속 표시 */
 var PC_SEC_ON='';
 function pcSecMark(){const ins=document.getElementById('inspector');if(!ins)return;for(const d of ins.querySelectorAll('details.accordion.pc-sec-on'))if(d.dataset.accordion!==PC_SEC_ON||!d.open)d.classList.remove('pc-sec-on');
@@ -198,6 +207,15 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-x{position:absolute;top:8px;right:8px;z-index:5;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#F1F5F9;color:#334155;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
 .pc-x:hover{background:#E2E8F0;color:#0F172A}
 .pc-x:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+/* 간편 편집바가 편집 칸보다 넓으면 칸 폭에 맞춰 두 줄 */
+#quickBar.pc-qb-fit .quick-payload{flex-wrap:wrap;row-gap:4px;flex:1 1 0;min-width:0}
+#quickBar.pc-qb-fit .quick-payload>*{flex-shrink:0}
+#quickBar.pc-qb-fit{align-items:flex-start}
+/* 설정 칸 길잡이: 탭 아래 한 줄 */
+.pc-cue-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 10px 2px;padding:7px 8px 7px 11px;border:1px solid #BFDBFE;border-radius:9px;background:#EFF6FF;color:#1E3A8A;font-size:12.5px;line-height:1.35;word-break:keep-all}
+.pc-cue-bar b{font-weight:800}
+.pc-cue-bar button{flex:none;border:0;border-radius:7px;padding:5px 10px;background:#1D4ED8;color:#fff;font:700 12px/1.2 inherit;font-family:inherit;cursor:pointer}
+.pc-cue-bar button:hover{background:#1E40AF}
 /* 오른쪽 메뉴: 지금 작업 칸 은은하게 */
 #inspector details.accordion.pc-sec-on{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc-acc,#2563eb) 28%,transparent);border-radius:10px}
 #inspector details.accordion.pc-sec-on>summary{box-shadow:inset 6px 0 0 var(--acc)}
@@ -407,6 +425,25 @@ R(" if(o.role==='cycle-step'&&p.cycle)return {key:'cycle',role:'cycle-step',noun
   " if(!it){const cx=o.x+o.w/2,cy=o.y+o.h/2,m=o.role==='template-decor'?70:0;\n"
   "  it=items.find(x=>cx>=x.x&&cx<=x.x+x.w&&cy>=x.y&&cy<=x.y+x.h)||(m?items.filter(x=>cx>=x.x-m&&cx<=x.x+x.w+m&&cy>=x.y-m&&cy<=x.y+x.h+m).sort((a,b)=>Math.hypot(a.x+a.w/2-cx,a.y+a.h/2-cy)-Math.hypot(b.x+b.w/2-cx,b.y+b.h/2-cy))[0]:null);}\n"
   " return it?pcStepKind(p,{...it,_pcOwn:1}):null;}")
+
+# ── 22) 설정 칸 길잡이: 탭을 가리던 떠다니는 말풍선 → 탭 바로 아래 안내 한 줄 + [열기] 단추(칸이 열리거나 다른 걸 고르면 사라짐) ──
+R("function pcCueBubble(el,text){document.querySelector('.pc-cue-bubble')?.remove();if(!el||st.drag||st.editing)return;",
+  "function pcCueBubble(el,text){ /*pc-v12510 탭 아래 한 줄 안내*/\n"
+  " document.querySelector('.pc-cue-bubble')?.remove();const old=document.getElementById('pcCueBar');if(!el||st.drag||st.editing){old?.remove();return;}\n"
+  " const tabs=document.getElementById('inspectorTabs');if(!tabs){return;}const bar=old||document.createElement('div');bar.id='pcCueBar';bar.className='pc-cue-bar';bar.setAttribute('role','status');\n"
+  " const isTab=!!el.closest('#inspectorTabs'),what=text.split(' · ')[0],tabName=isTab?(el.childNodes[0]?.textContent||'').trim():'';\n"
+  " bar.innerHTML='';const t=document.createElement('span');t.innerHTML=isTab?'<b></b> 설정은 <b class=\"pc-cue-tab\"></b> 탭에':'<b></b> 칸이 접혀 있어요';t.querySelector('b').textContent=what;if(isTab)t.querySelector('.pc-cue-tab').textContent=tabName;\n"
+  " const go=document.createElement('button');go.type='button';go.textContent=isTab?'열기 →':'펼치기 ▾';go.addEventListener('click',()=>{const k=pcCueTarget();if(!k)return;\n"
+  "  if(isTab)document.querySelector(`#inspectorTabs [data-inspector-tab=\"${k.tab}\"]`)?.click();\n"
+  "  setTimeout(()=>{const d=document.querySelector(`#inspector details[data-accordion=\"${k.acc}\"]`);if(d){if(!d.open)d.querySelector('summary')?.click();d.scrollIntoView({block:'nearest'});}},60);});\n"
+  " bar.append(t,go);if(!old)tabs.after(bar);return;\n"
+  " if(!el||st.drag||st.editing)return;")
+R("function pcCue(){document.querySelectorAll('.pc-cue').forEach(e=>e.classList.remove('pc-cue'));\n const t=pcCueTarget();if(!t){pcCueLast='';document.querySelector('.pc-cue-bubble')?.remove();return;}",
+  "function pcCue(){document.querySelectorAll('.pc-cue').forEach(e=>e.classList.remove('pc-cue'));\n const t=pcCueTarget();if(!t){pcCueLast='';document.querySelector('.pc-cue-bubble')?.remove();document.getElementById('pcCueBar')?.remove();return;}")
+R(" if(!el){pcCueLast='';document.querySelector('.pc-cue-bubble')?.remove();return;}\n el.classList.add('pc-cue');",
+  " if(!el){pcCueLast='';document.querySelector('.pc-cue-bubble')?.remove();document.getElementById('pcCueBar')?.remove();return;}\n el.classList.add('pc-cue');")
+R(" if(key!==pcCueLast){pcCueLast=key;requestAnimationFrame(()=>pcCueBubble(el,label));}}",
+  " if(key!==pcCueLast||!document.getElementById('pcCueBar')){pcCueLast=key;requestAnimationFrame(()=>pcCueBubble(el,label));}}")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")
