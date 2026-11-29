@@ -11,7 +11,7 @@
  9) [? 사용법] 단추 노랑(#FBBF24·글자 #3B2300, 대비 9:1 이상)으로 눈에 띄게
 10) 양식 수 보이기: 양식 창 분류 단추 옆 숫자(전체 = 61), 첫 안내·사용법 1단계에 '양식 61종'
 11) 사용법 안내 점검: 회전·글자 맞춤·잠금 까닭/Alt+클릭·단추 설명/알림·발표자 보기 반영, '단추 설명 · 알림' 단계 추가(13→14단계)
-12) 글씨체 칸 잘림: 위 도구줄 150→172(≤1499: 128→164), 상세 설정 글꼴 칸은 모든 폭에서 한 줄 다 쓰고 [적용]은 아래. 그래도 긴 이름(나눔스퀘어라운드 등)은 마우스 올리면 툴팁으로 전체 이름
+12) 글씨체 칸 잘림: 위 도구줄 150→172(≤1499: 128→164), 상세 설정 글꼴 칸은 모든 폭에서 한 줄 다 쓰고 [적용]은 아래(1351~1398: 156, 글자 크기 54→44·투명도 100→80으로 줄 수 그대로). 그래도 긴 이름(나눔스퀘어라운드 등)은 마우스 올리면 툴팁으로 전체 이름
 13) 시작 화면: 처음 받은 파일 = 편집 화면, HTML로 저장한 파일(data-pc-saved) = 발표 첫 장. 발표 [✎ 편집] 단추 진한 파랑
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
@@ -261,7 +261,11 @@ R("<h3>처음 오셨네요!</h3><p>버튼을 하나씩 짚으며 <b>1~2분</b> �
 
 # ── 12) 글씨체 칸 잘림: '프리텐다드 · 발표 표준'(156px 필요)이 150·128·134px 칸에서 잘리던 것 ──
 R("#app .ribbon .ribbon-format select#fontFamily{width:150px}", "#app .ribbon .ribbon-format select#fontFamily{width:172px}")
-R("@media(max-width:1499px){#app .ribbon .ribbon-format select#fontFamily{width:128px}", "@media(max-width:1499px){#app .ribbon .ribbon-format select#fontFamily{width:164px}")
+R("@media(max-width:1499px){#app .ribbon .ribbon-format select#fontFamily{width:128px}#app .ribbon .rv-stroke-width select{max-width:68px}#app .ribbon .opacity-control{width:100px;min-width:100px}}",
+  "@media(max-width:1499px){#app .ribbon .ribbon-format select#fontFamily{width:164px}#app .ribbon .rv-stroke-width select{max-width:68px}#app .ribbon .opacity-control{width:100px;min-width:100px}}")
+R("#app .ribbon .ribbon-format input#fontSize{width:54px}\n",
+  "#app .ribbon .ribbon-format input#fontSize{width:54px}\n"
+  "@media(min-width:1351px) and (max-width:1398px){#app .ribbon .ribbon-format select#fontFamily{width:156px}#app .ribbon .ribbon-format input#fontSize{width:44px}#app .ribbon .opacity-control{width:80px;min-width:80px}}/* v12.51 1366 등: 도구줄 둘째 줄 여유 21px → 글자 크기·투명도 칸을 줄여 글꼴 이름 자리, 줄 수 그대로 */\n")
 # 상세 설정 글꼴: 모든 폭에서 칸 한 줄 + [적용] 단추는 오른쪽 아래(≤1350 배치를 기본으로)
 R(".scope-fonts{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;margin-top:12px}", ".scope-fonts{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 0;align-items:center;margin-top:12px}")
 R(".scope-fonts>.inspect-button{white-space:nowrap;margin-top:13px}", ".scope-fonts>.inspect-button{white-space:nowrap;margin-top:0;justify-self:end}")
