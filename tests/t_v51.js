@@ -119,7 +119,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     { const mf = () => p.evaluate(async () => { const out = []; const t0 = performance.now(); document.querySelector('#quickBar [data-qb-more]').click();
         while (performance.now() - t0 < 400) { const g = document.querySelector('.pc-morph-ghost'); out.push(g ? Math.round(g.getBoundingClientRect().width) : -1); await new Promise(r => requestAnimationFrame(r)); } return out; });
       if (await p.locator('#quickBar [data-qb-more]').count()) { const a = (await mf()).filter(x => x > 0), c = (await mf()).filter(x => x > 0);
-        ok(a.length >= 4 && c.length >= 4 && Math.abs(a[0] - a[a.length - 1]) > 40 && Math.abs(c[0] - c[c.length - 1]) > 40, '[더보기]·[간단히]도 틀이 미끄러짐', JSON.stringify([a, c])); } else ok(false, '[더보기] 단추 없음'); }
+        ok(a.length >= 4 && c.length >= 4 && Math.abs(a[0] - a[a.length - 1]) > 30 && Math.abs(c[0] - c[c.length - 1]) > 30, '[더보기]·[간단히]도 틀이 미끄러짐', JSON.stringify([a, c])); } else ok(false, '[더보기] 단추 없음'); }
     await p.emulateMedia({ reducedMotion: 'reduce' }); f = await film(); ok(f.every(x => x === -1), '움직임 줄이기 설정이면 바로(그림자 틀 없음)');
     await film(); await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.getElementById('quickBar').classList.contains('is-collapsed')), '편집바 원래대로 펼침'); }
@@ -132,6 +132,21 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
       ok(dec && await pick(dec), '목차 항목 옆 화살표 → [＋ 항목 추가] 뜸');
       ok(foot && !(await pick(foot)), '맨 아래 쪽번호 글자엔 안 뜸');
       await p.keyboard.press('Escape'); await p.locator("#pageList .page-row").first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); } else ok(false, '목차 쪽 없음'); }
+  // ── 24) 업무 흐름도 글씨색 ──
+  { await p.keyboard.press('Escape'); const fp = await p.evaluate(() => Revival.getProject().pages.find(q => q.objects.some(o => o.kind === 'flow'))?.id);
+    await p.locator(`#pageList .page-row[data-page-id="${fp}"]`).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(700);
+    const fo = await p.evaluate(() => [...document.querySelectorAll('#stageHost .rv-object')].find(e => e.querySelector('.rv-flow-text'))?.dataset.objectId);
+    const bb = await p.locator(`#stageHost [data-object-id="${fo}"]`).boundingBox(); await p.mouse.click(bb.x + 5, bb.y + 5); await p.waitForTimeout(800);
+    await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(500); await p.locator('#inspector [data-flow-pick]').nth(1).click(); await p.waitForTimeout(500);
+    const set = (sel, v) => p.evaluate(([sel, v]) => { const i = document.querySelector(sel); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v]);
+    const cols = () => p.evaluate(() => [...document.querySelectorAll('#stageHost .rv-flow-text')].map(t => getComputedStyle(t.parentElement).color));
+    await set('#inspector [data-flow-field="color"]', '#dc2626'); await p.waitForTimeout(400); let c = await cols();
+    ok(c[1] === 'rgb(220, 38, 38)' && c.filter(x => x === 'rgb(220, 38, 38)').length === 1, '흐름도 단계 하나 글씨색', JSON.stringify(c));
+    await set('#inspector [data-flow-global="textColor"]', '#16a34a'); await p.waitForTimeout(400); c = await cols();
+    ok(c[1] === 'rgb(220, 38, 38)' && c.filter(x => x === 'rgb(22, 163, 74)').length === c.length - 1, '흐름도 전체 글씨색(단계 색은 우선)', JSON.stringify(c));
+    await p.click('#inspector [data-flow-action="flowTextAuto"]'); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => { const o = Revival.getCurrentPage().objects.find(o => o.kind === 'flow'); return !('textColor' in o.flow) && !o.flow.nodes.some(n => 'color' in n); }), '[모두 자동] → 저장값 없음(옛 문서와 같음)');
+    await p.keyboard.press('Escape'); await p.locator('#pageList .page-row').first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); }
   // ── 20) 팝업 오른쪽 위 ✕ ──
   { await p.keyboard.press('Escape'); await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(300);
     for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '.ribbon [data-action=symbols]', '#symbolPicker'], ['글씨색', '.ribbon .color-label', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {

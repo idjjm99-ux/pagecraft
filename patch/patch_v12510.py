@@ -23,6 +23,7 @@
 21) 항목 [＋ 추가] 단추: 항목 안쪽 글자·옆 화살표·번호·바깥 라벨을 골라도 뜸(목차·타임라인·순환)
 22) 설정 칸 길잡이: 탭을 가리던 말풍선 → 탭 아래 한 줄 안내 + [열기]/[펼치기] 단추
 23) 간편 편집바: 편집 칸보다 넓으면 칸 폭에 맞춰 두 줄, 위치도 칸 안(오른쪽 메뉴 덮지 않음)
+24) 업무 흐름도 글씨색: 선택 단계 [글씨색]·[글씨색 자동], 흐름도 전체 [글씨색 (전체)]·[모두 자동]. 기본값이면 저장 안 함
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -444,6 +445,22 @@ R(" if(!el){pcCueLast='';document.querySelector('.pc-cue-bubble')?.remove();retu
   " if(!el){pcCueLast='';document.querySelector('.pc-cue-bubble')?.remove();document.getElementById('pcCueBar')?.remove();return;}\n el.classList.add('pc-cue');")
 R(" if(key!==pcCueLast){pcCueLast=key;requestAnimationFrame(()=>pcCueBubble(el,label));}}",
   " if(key!==pcCueLast||!document.getElementById('pcCueBar')){pcCueLast=key;requestAnimationFrame(()=>pcCueBubble(el,label));}}")
+
+# ── 24) 업무 흐름도 글씨색: 칸마다 + 전체. 기본값(자동 대비색)이면 저장 안 함 ──
+R("fontSize:clamp(num(f.fontSize,20),12,40),colors:{process:'',decision:'',terminal:''},nodes:[],edges:[]};",
+  "fontSize:clamp(num(f.fontSize,20),12,40),colors:{process:'',decision:'',terminal:''},nodes:[],edges:[],...(isHex(f.textColor)?{textColor:f.textColor}:{})};")
+R("   mainBranch:n.mainBranch==='no'?'no':'yes',side:n.side==='left'?'left':'right',fill:isHex(n.fill)?n.fill:''});",
+  "   mainBranch:n.mainBranch==='no'?'no':'yes',side:n.side==='left'?'left':'right',fill:isHex(n.fill)?n.fill:'',...(isHex(n.color)?{color:n.color}:{})});")
+R("const bg=resolve(fillFor(nd));label.style.color=M.isHex(bg)?contrastColor(bg):(nd.type==='process'?colors.ink:colors.onaccent);",
+  "const bg=resolve(fillFor(nd));const own=nd.color||f.nodes?.find(x=>x.id===nd.id)?.color;label.style.color=M.isHex(own)?own:M.isHex(f.textColor)?f.textColor:M.isHex(bg)?contrastColor(bg):(nd.type==='process'?colors.ink:colors.onaccent);/*pc-v12510 글씨색*/")
+R("<label class=\"prop-row\"><span>도형 색</span><input type=\"color\" data-flow-field=\"fill\" value=\"${E(n.fill||'#FFFFFF')}\"></label><div class=\"inspect-actions\"><button type=\"button\" class=\"inspect-button\" data-flow-action=\"flowFillReset\">테마 기본색</button>",
+  "<label class=\"prop-row\"><span>도형 색</span><input type=\"color\" data-flow-field=\"fill\" value=\"${E(n.fill||'#FFFFFF')}\"></label><label class=\"prop-row\"><span>글씨색</span><input type=\"color\" data-flow-field=\"color\" value=\"${E(n.color||f.textColor||'#1E293B')}\"></label><div class=\"inspect-actions\"><button type=\"button\" class=\"inspect-button\" data-flow-action=\"flowFillReset\">테마 기본색</button><button type=\"button\" class=\"inspect-button\" data-flow-action=\"flowColorReset\" ${n.color?'':'disabled'}>글씨색 자동</button>")
+R("`<label class=\"prop-row\"><span>연결선 색</span><input type=\"color\" data-flow-global=\"lineColor\" value=\"${E(f.lineColor||'#4B5B6B')}\"></label>`+",
+  "`<label class=\"prop-row\"><span>연결선 색</span><input type=\"color\" data-flow-global=\"lineColor\" value=\"${E(f.lineColor||'#4B5B6B')}\"></label>`+`<label class=\"prop-row\"><span>글씨색 (전체)</span><input type=\"color\" data-flow-global=\"textColor\" value=\"${E(f.textColor||'#1E293B')}\"></label>`+(f.textColor||f.nodes.some(x=>x.color)?`<div class=\"inspect-actions\"><button type=\"button\" class=\"inspect-button\" data-flow-action=\"flowTextAuto\">글씨색 모두 자동(바탕 대비)</button></div>`:'')+")
+R("else if(field==='lineColor')f.lineColor=value;", "else if(field==='lineColor')f.lineColor=value;else if(field==='textColor'){if(f.textColor===value)return false;f.textColor=value;}")
+R("  if(field==='fill'){x.fill=value;return true;}return false;});", "  if(field==='fill'){x.fill=value;return true;}if(field==='color'){if(x.color===value)return false;x.color=value;return true;}return false;});")
+R(" if(a==='flowFillReset')",
+  " if(a==='flowColorReset'){const n=flowSelectedNode();if(n)flowEdit(f=>{const x=f.nodes.find(k=>k.id===n.id);if(!x||!x.color)return false;delete x.color;return true;});return;}\n if(a==='flowTextAuto'){flowEdit(f=>{let c=!!f.textColor;delete f.textColor;for(const x of f.nodes)if(x.color){delete x.color;c=true;}return c;});return;}\n if(a==='flowFillReset')")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")
