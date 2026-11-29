@@ -68,10 +68,10 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   tp = await tipOf(); ok(tp && tp.kbd.join() === 'Ctrl+D', '#33 title 없는 [개체 복제]도 단축키 툴팁(PC_KEYMAP)', JSON.stringify(tp));
   await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(200); ok(!(await tipOf()), '누르면 툴팁 닫힘');
   // ── 발표 중엔 토스트 없음 ──
-  await p.evaluate(() => { const t = document.getElementById('pcToast'); t && t.classList.remove('is-in'); });
+  await p.keyboard.press('Control+c'); await p.waitForTimeout(300); ok((await toastOf()).on, '발표 직전 토스트 떠 있음');
   await p.locator('.header-actions button', { hasText: '발표' }).last().click(); await p.waitForTimeout(1200);
   await p.keyboard.press('Control+c'); await p.waitForTimeout(400);
-  t = await toastOf(); ok(!t || !t.on, '발표 화면에서는 토스트 안 띄움');
+  t = await toastOf(); ok(!t || !t.on, '발표 시작하면 토스트 닫힘 · 발표 중 새 토스트 없음');
   await p.keyboard.press('Escape'); await p.waitForTimeout(800);
   ok(!p.errs.length, '오류 없음', JSON.stringify(p.errs));
   await b.close();

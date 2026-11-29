@@ -64,6 +64,10 @@ R("doc.querySelector('#recoveryPrompt')?.remove();doc.querySelector('#draftSaveW
   "doc.querySelector('#recoveryPrompt')?.remove();doc.querySelector('#draftSaveWarning')?.remove();"
   "doc.querySelectorAll('#pcToast,.pc-tip').forEach(e=>e.remove());doc.querySelectorAll('[data-pc-tip-title]').forEach(e=>{if(!e.hasAttribute('title'))e.setAttribute('title',e.getAttribute('data-pc-tip-title'));e.removeAttribute('data-pc-tip-title');});/*pc-v12510 토스트·툴팁은 저장 안 함*/")
 
+# 발표 시작 = 편집 화면에서 뜬 토스트·툴팁 닫기(발표 화면 위에 남지 않게)
+R("st.routeTransition=null;$('#presentation').hidden=false;renderPresentation(true);}",
+  "st.routeTransition=null;$('#presentation').hidden=false;if(typeof pcToastHide==='function'){pcToastHide();pcTipHide();}/*pc-v12510*/renderPresentation(true);}")
+
 # ── 4) #28 토스트: status()가 상태 칸과 함께 토스트도 띄움 ────────────────
 R("function status(text){$('#saveStatus').textContent=text;$('#saveStatus').title=text;}",
   "function status(text){$('#saveStatus').textContent=text;$('#saveStatus').title=text;if(typeof pcToast==='function')pcToast(text);/*pc-v12510*/}")
