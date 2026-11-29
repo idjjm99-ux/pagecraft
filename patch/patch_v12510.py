@@ -17,6 +17,8 @@
 15) 오른쪽 탭 지금 위치 또렷하게: 안 고른 탭 흐린 회색, 고른 탭 굵게 + 파란 바탕 테두리 + 아래 작은 화살표
 16) 잠금에 막히면 위 [배치 잠금]·간편 편집바 자물쇠가 노랗게 깜빡이고, 알림에 [이것만 풀기]·[이 페이지 모두 풀기]·[그대로 두기](이때만 알림 클릭 받음, 5초, Esc·알림 밖 클릭 = 닫기)
 17) 간편 편집바 [더보기]·[간단히]도 0.18초 미끄럼
+18) 사용법 줄바꿈: 카드 360→420px, 단어 중간 안 끊김(keep-all·pretty), 문장 단위 줄바꿈·문구 다듬기
+19) 오른쪽 메뉴: 처음 펼칠 땐 잠깐 강하게(기존), 그 뒤 지금 작업 칸은 옅은 테두리·굵은 왼쪽 막대로 계속 표시
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -119,6 +121,15 @@ function pcToastActions(list){const el=PC_TOAST?.el;if(!el||!el.classList.contai
  el.append(box);el.classList.add('has-act');pcToastPlace(el);
  const arm=ms=>{clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,ms);};arm(5000);
  el.onpointerenter=()=>clearTimeout(PC_TOAST.timer);el.onpointerleave=()=>{if(el.classList.contains('has-act'))arm(2500);};}
+/* 오른쪽 메뉴: 처음 펼칠 땐 잠깐 강하게(pc-just-opened, 기존), 그 뒤엔 지금 작업 칸을 은은하게 계속 표시 */
+var PC_SEC_ON='';
+function pcSecMark(){const ins=document.getElementById('inspector');if(!ins)return;for(const d of ins.querySelectorAll('details.accordion.pc-sec-on'))if(d.dataset.accordion!==PC_SEC_ON||!d.open)d.classList.remove('pc-sec-on');
+ if(!PC_SEC_ON)return;const d=ins.querySelector('details.accordion[data-accordion="'+CSS.escape(PC_SEC_ON)+'"]');if(d&&d.open&&!d.classList.contains('pc-sec-on'))d.classList.add('pc-sec-on');}
+{const ins=document.getElementById('inspector');if(ins){
+ ins.addEventListener('click',e=>{const sm=e.target.closest?.('details.accordion>summary');if(!sm)return;const d=sm.parentElement;setTimeout(()=>{if(d.open)PC_SEC_ON=d.dataset.accordion||'';else if(PC_SEC_ON===d.dataset.accordion)PC_SEC_ON='';pcSecMark();},0);},true); /* 사람이 누른 칸만(다시 그릴 때 열리는 칸은 무시) */
+ const pick=e=>{const d=e.target.closest?.('details.accordion');if(d&&d.open&&d.dataset.accordion&&e.target.closest('.accordion-body')){PC_SEC_ON=d.dataset.accordion;pcSecMark();}};
+ ins.addEventListener('pointerdown',pick,true);ins.addEventListener('focusin',pick,true);
+ new MutationObserver(()=>pcSecMark()).observe(ins,{childList:true,subtree:true});}}
 /* #33 툴팁: title을 잠시 떼어(브라우저 기본 말풍선과 겹치지 않게) 직접 그리고, 떠나면 되돌림 */
 function pcTipParse(title){const m=String(title||'').match(/\s*\(?((?:Ctrl|Shift|Alt)\+[^\s()]+)\)?\s*$/);return m?{text:title.slice(0,m.index).trim(),keys:m[1]}:{text:String(title||'').trim(),keys:''};}
 function pcSelCut(el){ /* 잘린 선택 칸: 고른 항목 전체 이름 */const t=el.options?.[el.selectedIndex]?.text||'';if(!t)return '';const cs=getComputedStyle(el),c=(pcSelCut.c=pcSelCut.c||document.createElement('canvas').getContext('2d'));c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;return c.measureText(t).width>el.clientWidth-(parseFloat(cs.paddingLeft)||0)-26?t:'';}
@@ -181,6 +192,9 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .rv-guide-card .pc-guide-tpl-more{grid-column:1/-1;text-align:right;font-size:11.5px;color:#64748B}
 #templateCategories [data-category] .pc-cat-n{margin-left:5px;font-size:10.5px;font-weight:700;opacity:.7}
 .rv-guide-card .pc-guide-tpl{margin-top:-2px;padding:7px 10px;border-radius:8px;background:#FEF3C7;color:#78350F;font-size:13px}
+/* 오른쪽 메뉴: 지금 작업 칸 은은하게 */
+#inspector details.accordion.pc-sec-on{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc-acc,#2563eb) 28%,transparent);border-radius:10px}
+#inspector details.accordion.pc-sec-on>summary{box-shadow:inset 6px 0 0 var(--acc)}
 /* 접기·펴기 미끄럼 그림자 틀 */
 .pc-morph-ghost{position:fixed;z-index:2147482000;pointer-events:none;box-sizing:border-box}
 /* #33 툴팁 */
@@ -330,6 +344,30 @@ R("function guideCard(html){const root=document.querySelector('.rv-guide');if(!r
 # ── 17) 간편 편집바 [더보기]·[간단히]도 0.18초 미끄럼 ──
 R("e.stopImmediatePropagation();e.preventDefault();st.qbMore=!st.qbMore;pxStore.set('pc-qb-more',st.qbMore?'1':'0');updateQuickBar();},true);",
   "e.stopImmediatePropagation();e.preventDefault();pcMorph(()=>$('#quickBar'),()=>{st.qbMore=!st.qbMore;pxStore.set('pc-qb-more',st.qbMore?'1':'0');updateQuickBar();});},true);/*pc-v12510*/")
+
+# ── 18) 사용법 줄바꿈: 카드 360→420px, 한국어 단어 중간에서 안 끊김(keep-all), 문장 단위 줄바꿈 ──
+R(".rv-guide-card{width:min(360px,92vw);", ".rv-guide-card{width:min(420px,92vw);")
+R(".rv-guide-card p{font-size:14px!important;line-height:1.6!important;color:#22384E!important;margin:0 0 10px!important}",
+  ".rv-guide-card p{font-size:14px!important;line-height:1.6!important;color:#22384E!important;margin:0 0 10px!important;word-break:keep-all;text-wrap:pretty}")
+R(".rv-guide-ex{border-left:3px solid #4a8ad0;padding:7px 9px;border-radius:0 7px 7px 0;}", ".rv-guide-ex{border-left:3px solid #4a8ad0;padding:7px 9px;border-radius:0 7px 7px 0;word-break:keep-all;text-wrap:pretty}")
+R("body:'<b>페이지 추가</b>에서 양식 <b>{N}종</b> 중 골라 새 장을 만듭니다. <b>양식 변경</b>은 지금 장의 모양만 바꿉니다.'",
+  "body:'<b>페이지 추가</b>에서 양식 <b>{N}종</b> 중 골라 새 장을 만듭니다.<br><b>양식 변경</b>은 지금 장의 모양만 바꿉니다.'")
+R("body:'글자를 <b>두 번 클릭</b>해 고치고, 이 줄에서 <b>글꼴·굵게·밑줄·글씨색</b>을 바꿉니다.',ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 상세 설정 › 페이지 설정 › ＋ 내 글꼴'",
+  "body:'글자를 <b>두 번 클릭</b>해 고칩니다.<br>이 줄에서 <b>글꼴·굵게·밑줄·글씨색</b>을 바꿉니다.',ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 페이지 설정 › ＋ 내 글꼴'")
+R("body:'두 색이 자연스럽게 이어지는 색을 칠합니다. 개체나 페이지를 고른 뒤 누르세요.'",
+  "body:'두 색이 자연스럽게 이어지는 색을 칠합니다.<br>개체나 페이지를 고른 뒤 누르세요.'")
+R("body:'네모·원·화살표·글상자를 넣습니다. <b>끌어서</b> 옮기고 <b>모서리</b>로 크기, <b>위쪽 동그란 손잡이</b>로 돌립니다.'",
+  "body:'네모·원·화살표·글상자를 넣습니다.<br><b>끌기</b> = 옮기기 · <b>모서리</b> = 크기 · <b>위 동그란 손잡이</b> = 돌리기'")
+R("body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b> 누르면 작은 창에서 <b>모두 풀기 · 모두 잠그기</b>. 숫자 = 잠긴 개수. 안 움직이면 <b>왜 막혔는지</b> 알림으로 알려 줍니다.'",
+  "body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b><br>누르면 <b>모두 풀기 · 모두 잠그기</b> · 숫자 = 잠긴 개수<br>막히면 <b>까닭</b>과 <b>풀기 단추</b>가 알림으로 뜹니다.'")
+R("body:'장이 넘어가는 효과는 <b>페이지 설정 › 전환</b>에서 고릅니다. 다른 장으로 건너뛰기는 위쪽 <b>연결</b>.'",
+  "body:'장이 넘어가는 효과는 <b>페이지 설정 › 전환</b>에서 고릅니다.<br>다른 장으로 건너뛰기는 위쪽 <b>연결</b>.'")
+R("body:'잘못 고쳤으면 <b>실행 취소</b>(Ctrl+Z), 되살리려면 <b>다시 실행</b>(Ctrl+Y). 복사·저장 같은 결과는 화면 아래 <b>알림</b>으로 잠깐 보입니다.'",
+  "body:'잘못 고쳤으면 <b>실행 취소</b>(Ctrl+Z), 되살리려면 <b>다시 실행</b>(Ctrl+Y).<br>복사·저장 같은 결과는 화면 아래 <b>알림</b>으로 잠깐 보입니다.'")
+R("body:'<b>저장 ▾</b>에 모여 있습니다. 이어서 고칠 땐 <b>HTML 저장</b>(Ctrl+S), 나눠 줄 땐 <b>인쇄 · PDF</b>.'",
+  "body:'<b>저장 ▾</b>에 모여 있습니다.<br>이어서 고칠 땐 <b>HTML 저장</b>(Ctrl+S) · 나눠 줄 땐 <b>인쇄 · PDF</b>'")
+R("body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다. 위 도구줄의 <b>발표자 보기</b>를 누르면 새 창에 메모·다음 장·시간이 나옵니다.'",
+  "body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다.<br><b>발표자 보기</b> = 새 창에 메모·다음 장·시간'")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")

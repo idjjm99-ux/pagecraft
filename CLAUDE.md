@@ -2,6 +2,10 @@
 
 단일 HTML 앱(문서·발표 편집기). 구조·사용법은 README.md.
 
+## 대화 말투 (사용자 요구 전까지 절대)
+- 반말·개조식. 존댓말 금지, 조사·어미 최소(예: "적용 완료", "시험 57/57 통과")
+- 짧게. 객관적·성공 확률·추천 하나
+
 ## 새 대화 시작 시 (먼저 할 것)
 - 최신판 = `releases/` 안 가장 높은 버전 폴더(`ls releases | sort -V | tail -1`). README의 "최신" 줄과 맞는지 확인
 - `bash tools/unpack.sh` → `build/PageCraft_v<최신>_Lite.html` 을 기준본으로 작업

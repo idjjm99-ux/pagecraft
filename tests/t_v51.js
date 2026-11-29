@@ -123,6 +123,14 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.emulateMedia({ reducedMotion: 'reduce' }); f = await film(); ok(f.every(x => x === -1), '움직임 줄이기 설정이면 바로(그림자 틀 없음)');
     await film(); await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.getElementById('quickBar').classList.contains('is-collapsed')), '편집바 원래대로 펼침'); }
+  // ── 19) 오른쪽 메뉴: 누른 칸만 은은하게 계속 표시(다시 그려도 유지) ──
+  { await p.locator('[data-inspector-tab="page"]').click(); await p.waitForTimeout(600);
+    const sm = p.locator('#inspector details.accordion[data-accordion="viewOptions"]>summary');
+    if (await sm.count()) { if (!(await p.evaluate(() => document.querySelector('#inspector details[data-accordion="viewOptions"]').open))) await sm.click(); else { await sm.click(); await p.waitForTimeout(300); await sm.click(); } await p.waitForTimeout(500);
+      const on = () => p.evaluate(() => [...document.querySelectorAll('#inspector details.accordion.pc-sec-on')].map(d => d.dataset.accordion).join());
+      ok(await on() === 'viewOptions', '누른 칸만 작업 중 표시', await on());
+      await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(400); await p.locator('[data-inspector-tab="page"]').click(); await p.waitForTimeout(500);
+      ok(await on() === 'viewOptions', '탭 오가며 다시 그려도 표시 유지', await on()); } else ok(false, '보기 설정 칸 없음'); }
   // ── 9~12) 사용법 단추 색 · 양식 수 · 글씨체 칸 ──
   { await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     const g = await p.evaluate(() => { const b = document.querySelector('.header-actions [data-action=showGuide]'), c = getComputedStyle(b); return { bg: c.backgroundColor, fg: c.color }; });
@@ -141,6 +149,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.locator('[data-inspector-tab="page"]').click(); await p.waitForTimeout(700);
     const pf = await p.evaluate(() => ['pageFont', 'documentFont'].map(id => document.getElementById(id)?.clientWidth || 0));
     ok(pf.every(x => x >= 186), '상세 설정 글꼴 칸 2개 넓게(한 줄)', JSON.stringify(pf)); }
+  ok(await p.evaluate(() => { const c = document.createElement('div'); c.className = 'rv-guide-card'; document.body.append(c); const w = c.getBoundingClientRect().width; c.remove(); return w; }) === 420, '사용법 카드 420px');
   // ── 발표 중엔 토스트 없음 ──
   await p.keyboard.press('Control+c'); await p.waitForTimeout(300); ok((await toastOf()).on, '발표 직전 토스트 떠 있음');
   await p.locator('.header-actions button', { hasText: '발표' }).last().click(); await p.waitForTimeout(1200);
