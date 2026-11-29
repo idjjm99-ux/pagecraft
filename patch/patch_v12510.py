@@ -6,6 +6,7 @@
  4) #01 토글 스위치: 켜기/끄기 설정 체크박스(.prop-row 바로 아래·정렬 안내선·개체 경계 표시) → 스위치 모양(CSS만)
  5) #39 세그먼트 컨트롤: 상세 설정 탭 3개를 한 틀로, 파란 바탕이 고른 탭으로 미끄러져 이동(CSS :has, JS 없음)
  6) 배치 잠금 안내: 막힌 까닭을 알려 줌(그 개체 잠김 · 겹친 잠긴 개체 → Alt+클릭 · 바깥 도형 잠김 · 안에 든 개체 잠김)
+ 7) 접기·펴기 0.18초 미끄럼: 발표 도구줄·간편 편집바(0.86초 설계가 덮여 바로 바뀌던 것). 움직임 줄이기 설정이면 바로
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -142,6 +143,8 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-toast.is-in[data-kind=ok] .pc-draw{stroke-dasharray:14;stroke-dashoffset:14;animation:pcToastDraw .34s .08s ease-out forwards}
 .pc-toast.pc-toast-copy .pc-toast-ic{color:#38BDF8}
 @keyframes pcToastDraw{to{stroke-dashoffset:0}}
+/* 접기·펴기 미끄럼 그림자 틀 */
+.pc-morph-ghost{position:fixed;z-index:2147482000;pointer-events:none;box-sizing:border-box}
 /* #33 툴팁 */
 .pc-tip{position:fixed;z-index:2147483001;left:0;top:0;max-width:280px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;background:#1E293B;color:#F1F5F9;font-size:12px;font-weight:500;line-height:1.45;letter-spacing:-.01em;box-shadow:0 6px 18px rgba(15,23,42,.22);pointer-events:none;opacity:0;transition:opacity .12s ease;word-break:keep-all;overflow-wrap:anywhere}
 .pc-tip.is-in{opacity:1}
@@ -169,6 +172,41 @@ R("""  status('배치 잠금 중: 먼저 자물쇠를 해제해야 이동하거�
   """  status(pcLockWhy(active,children,objects,handle?null:stagePoint(e)));e.preventDefault();return;""")
 R("if(locked){status('배치 잠금 중: 먼저 자물쇠를 해제해야 이동할 수 있습니다.');return;}",
   "if(locked){const objs=new Map(current().objects.map(o=>[o.id,o])),act=selected();status(pcLockWhy(act,list.filter(o=>!act.includes(o)),objs,null));return;}")
+
+# ── 7) 접기·펴기 0.18초 미끄럼(발표 도구줄 · 간편 편집바) ──────────────────
+# 0.86초 설계가 뒤 규칙(display:none)에 덮여 바로 바뀌던 것 → 겉 틀이 0.18초에 옛 자리→새 자리로 미끄러짐(FLIP 그림자)
+R("""   left .86s cubic-bezier(.22,1,.36,1),
+   width .86s cubic-bezier(.22,1,.36,1),
+   height .86s cubic-bezier(.22,1,.36,1),
+   min-height .86s cubic-bezier(.22,1,.36,1),
+   padding .86s cubic-bezier(.22,1,.36,1),
+   border-radius .86s cubic-bezier(.22,1,.36,1),""",
+"""   left .18s cubic-bezier(.2,.8,.2,1),
+   width .18s cubic-bezier(.2,.8,.2,1),
+   height .18s cubic-bezier(.2,.8,.2,1),
+   min-height .18s cubic-bezier(.2,.8,.2,1),
+   padding .18s cubic-bezier(.2,.8,.2,1),
+   border-radius .18s cubic-bezier(.2,.8,.2,1),""")
+MORPH_JS = r"""function pcMorph(surf,apply){ /*pc-v12510 접기·펴기: 겉 틀이 0.18초 미끄러짐. 움직임 줄이기 설정이면 바로*/
+ const a=surf();if(!a||!document.body.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){apply();return;}
+ const r0=a.getBoundingClientRect(),c0=getComputedStyle(a),s0={bg:c0.backgroundColor,br:c0.borderRadius,bs:c0.boxShadow,bd:c0.border};
+ apply();const b=surf();if(!b)return;const r1=b.getBoundingClientRect();
+ if(!r0.width||!r1.width||(Math.abs(r0.left-r1.left)<2&&Math.abs(r0.width-r1.width)<2&&Math.abs(r0.top-r1.top)<2))return;
+ const c1=getComputedStyle(b),big=r0.width*r0.height>=r1.width*r1.height?s0:{bg:c1.backgroundColor,br:c1.borderRadius,bs:c1.boxShadow,bd:c1.border};
+ const g=document.createElement('div');g.className='pc-morph-ghost';g.setAttribute('aria-hidden','true');
+ g.style.background=/rgba\(0, 0, 0, 0\)|transparent/.test(big.bg)?'#fff':big.bg;g.style.borderRadius=big.br;g.style.boxShadow=big.bs;g.style.border=big.bd;
+ document.body.appendChild(g);const box=r=>({left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+ const an=g.animate([{...box(r0),opacity:1,easing:'cubic-bezier(.25,.8,.25,1)'},{...box(r1),opacity:1,offset:.8},{...box(r1),opacity:0}],{duration:200,easing:'linear'});
+ b.animate([{opacity:0},{opacity:0,offset:.55},{opacity:1}],{duration:200});
+ const done=()=>g.remove();an.onfinish=done;an.oncancel=done;setTimeout(done,600);}
+"""
+R("function startDrag(e){", MORPH_JS + "function startDrag(e){")
+R("case 'quickFold':st.quickCollapsed=!st.quickCollapsed;updateQuickBar();break;",
+  "case 'quickFold':pcMorph(()=>$('#quickBar'),()=>{st.quickCollapsed=!st.quickCollapsed;updateQuickBar();});break;")
+R("case 'presentToolbarToggle':st.presentToolbarCollapsed=!st.presentToolbarCollapsed;",
+  "case 'presentToolbarToggle':pcMorph(()=>st.presentToolbarCollapsed?$('#rvPresentToolbarToggle'):$('#presentation .presentation-top'),()=>{st.presentToolbarCollapsed=!st.presentToolbarCollapsed;")
+R("label.title=st.presentToolbarCollapsed?'도구 펼치기':'도구 접기';}break;case 'printDeck'",
+  "label.title=st.presentToolbarCollapsed?'도구 펼치기':'도구 접기';}});break;case 'printDeck'")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")

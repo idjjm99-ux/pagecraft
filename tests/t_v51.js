@@ -86,11 +86,28 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
       m = await drag(cx, cy); ok(/겹친 개체가 1개 더 있으니 Alt\+클릭/.test(m), '잠긴 개체가 위에 겹침 → Alt+클릭 안내', m);
       await p.keyboard.down('Control'); await p.keyboard.press('z'); await p.keyboard.up('Control'); await p.waitForTimeout(400);
     } }
+  // ── 7) 접기·펴기 0.18초 미끄럼(간편 편집바) ──
+  { await p.keyboard.press('Escape'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(500);
+    const film = () => p.evaluate(async () => { const out = []; const t0 = performance.now(); document.querySelector('#quickBar [data-action="quickFold"]').click();
+      while (performance.now() - t0 < 400) { const g = document.querySelector('.pc-morph-ghost'); out.push(g ? g.getBoundingClientRect().width : -1); await new Promise(r => requestAnimationFrame(r)); } return out; });
+    let f = await film(); const w = f.filter(x => x > 0);
+    ok(w.length >= 5 && w[0] > w[w.length - 1] + 100 && new Set(w.map(Math.round)).size >= 5, '편집바 접기: 틀이 여러 장면에 걸쳐 줄어듦', JSON.stringify(w.map(Math.round)));
+    ok(f[f.length - 1] === -1 && await p.locator('.pc-morph-ghost').count() === 0, '0.4초 안에 끝나고 그림자 틀 치움');
+    f = await film(); const w2 = f.filter(x => x > 0); ok(w2.length >= 5 && w2[w2.length - 1] > w2[0] + 100, '편집바 펴기: 틀이 늘어남', JSON.stringify(w2.map(Math.round)));
+    await p.emulateMedia({ reducedMotion: 'reduce' }); f = await film(); ok(f.every(x => x === -1), '움직임 줄이기 설정이면 바로(그림자 틀 없음)');
+    await film(); await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !document.getElementById('quickBar').classList.contains('is-collapsed')), '편집바 원래대로 펼침'); }
   // ── 발표 중엔 토스트 없음 ──
   await p.keyboard.press('Control+c'); await p.waitForTimeout(300); ok((await toastOf()).on, '발표 직전 토스트 떠 있음');
   await p.locator('.header-actions button', { hasText: '발표' }).last().click(); await p.waitForTimeout(1200);
   await p.keyboard.press('Control+c'); await p.waitForTimeout(400);
   t = await toastOf(); ok(!t || !t.on, '발표 시작하면 토스트 닫힘 · 발표 중 새 토스트 없음');
+  { const f = await p.evaluate(async () => { const out = []; const t0 = performance.now(); document.querySelector('[data-action="presentToolbarToggle"]').click();
+      while (performance.now() - t0 < 400) { const g = document.querySelector('.pc-morph-ghost'); out.push(g ? Math.round(g.getBoundingClientRect().left) : -1); await new Promise(r => requestAnimationFrame(r)); } return out; });
+    const l = f.filter(x => x >= 0); ok(l.length >= 5 && l[l.length - 1] > l[0] + 300 && f[f.length - 1] === -1, '발표 도구줄 접기: 오른쪽 구석으로 미끄러짐', JSON.stringify(l));
+    await p.locator('[data-action="presentToolbarToggle"]').click(); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => !document.getElementById('presentation').classList.contains('rv-toolbar-collapsed')), '발표 도구줄 다시 펼침'); }
   await p.keyboard.press('Escape'); await p.waitForTimeout(800);
   ok(!p.errs.length, '오류 없음', JSON.stringify(p.errs));
   await b.close();
