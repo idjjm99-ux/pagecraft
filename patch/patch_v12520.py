@@ -84,6 +84,17 @@ window.addEventListener('paste',pcPasteRoute,true);""")
 R("""does:'복사 / 마우스 위치에 붙여넣기 (표·그래프 선택 중이면 엑셀·시트 칸 붙여넣기, 클립보드에 캡처 그림만 있으면 그림으로)'""",
   """does:'복사 / 마우스 위치에 붙여넣기 (표·그래프 선택 중이면 엑셀·시트 칸 붙여넣기, 클립보드에 캡처 그림만 있으면 그림으로, 빈 곳: 바깥 글자 → 새 글 상자 · 엑셀 칸 → 새 표)'""")
 
+# ── 3) Esc = 저장하고 편집 끝(파워포인트와 같음). 버리려면 Ctrl+Z. 한글 조합 중 Esc는 무시 ──
+R("""if(st.editing){finishEditing(false);e.preventDefault();return}hideMenus();return}""",
+  """if(st.editing){if(e.isComposing||e.keyCode===229)return;finishEditing(true);e.preventDefault();return}/*pc-v12520 Esc 저장*/hideMenus();return}""")
+R("""e.preventDefault();e.stopPropagation();cell.innerText=cell.dataset.editStart??cell.innerText;cell.blur();findCell(id,row,col)?.focus({preventScroll:true});return;""",
+  """if(e.isComposing||e.keyCode===229)return;e.preventDefault();e.stopPropagation();cell.blur();findCell(id,row,col)?.focus({preventScroll:true});return;""")
+R("""else if(e.key==='Escape'){e.preventDefault();span.textContent=original;finish(false);}""",
+  """else if(e.key==='Escape'){e.preventDefault();span.blur();}""")
+R("""does:'셀 편집 / 취소 / 다음·이전 셀'""", """does:'셀 편집 / 편집 끝(저장) / 다음·이전 셀'""")
+R("""배치 취소 → 글 편집 끝 → 메뉴 닫기""", """배치 취소 → 글 편집 끝(저장) → 메뉴 닫기""")
+R("""does:'칸 삭제 / 칸 선택 해제 / 칸 글 편집'""", """does:'칸 삭제 / 칸 선택 해제(글 편집 중이면 저장하고 끝) / 칸 글 편집'""")
+
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';", "const BUILD_VERSION='PageCraft v12.52.0 · 장식선 색·빈 곳 붙여넣기·Esc 저장';")
 R('Jungmin Jo · PageCraft v12.51.0</span>', 'Jungmin Jo · PageCraft v12.52.0</span>')
