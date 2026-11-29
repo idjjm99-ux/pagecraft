@@ -123,6 +123,23 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.emulateMedia({ reducedMotion: 'reduce' }); f = await film(); ok(f.every(x => x === -1), '움직임 줄이기 설정이면 바로(그림자 틀 없음)');
     await film(); await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.getElementById('quickBar').classList.contains('is-collapsed')), '편집바 원래대로 펼침'); }
+  // ── 21) 목차 항목 옆 화살표를 골라도 [＋ 항목 추가] ──
+  { const tocPage = await p.evaluate(() => Revival.getProject().pages.find(q => q.toc && q.objects.some(o => o.role === 'template-decor'))?.id);
+    if (tocPage) { await p.keyboard.press('Escape'); await p.locator(`#pageList .page-row[data-page-id="${tocPage}"]`).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(700);
+      const dec = await p.evaluate(() => [...document.querySelectorAll('#stageHost .rv-object')].find(e => e.dataset.role === 'template-decor')?.dataset.objectId);
+      const foot = await p.evaluate(() => { const pg = Revival.getCurrentPage(); const f = pg.objects.find(o => o.role === 'template-text' && o.y > 700); return f?.id; });
+      const pick = async id => { await p.keyboard.press('Escape'); const bb = await p.locator(`#stageHost [data-object-id="${id}"]`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(250); return p.evaluate(() => !!document.querySelector('#quickBar:not([hidden]) .pc-step-add')); };
+      ok(dec && await pick(dec), '목차 항목 옆 화살표 → [＋ 항목 추가] 뜸');
+      ok(foot && !(await pick(foot)), '맨 아래 쪽번호 글자엔 안 뜸');
+      await p.keyboard.press('Escape'); await p.locator("#pageList .page-row").first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); } else ok(false, '목차 쪽 없음'); }
+  // ── 20) 팝업 오른쪽 위 ✕ ──
+  { await p.keyboard.press('Escape'); await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(300);
+    for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '.ribbon [data-action=symbols]', '#symbolPicker'], ['글씨색', '.ribbon .color-label', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {
+      await p.click(open); await p.waitForTimeout(600);
+      const g = await p.evaluate(id => { const el = document.querySelector(id), x = el?.querySelector(':scope>.pc-x'); if (!el || !x) return null; const a = el.getBoundingClientRect(), b = x.getBoundingClientRect(); return { dr: Math.round(a.right - b.right), dt: Math.round(b.top - a.top) }; }, id);
+      ok(g && g.dr <= 14 && g.dt <= 14, n + ': 오른쪽 위 ✕', JSON.stringify(g));
+      if (g) { await p.click(id + ' > .pc-x'); await p.waitForTimeout(400); ok(!(await p.locator(id).isVisible().catch(() => false)), n + ': ✕ 누르면 닫힘'); }
+      await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(300); } }
   // ── 19) 오른쪽 메뉴: 누른 칸만 은은하게 계속 표시(다시 그려도 유지) ──
   { await p.locator('[data-inspector-tab="page"]').click(); await p.waitForTimeout(600);
     const sm = p.locator('#inspector details.accordion[data-accordion="viewOptions"]>summary');

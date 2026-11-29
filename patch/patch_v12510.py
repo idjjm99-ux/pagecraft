@@ -19,6 +19,8 @@
 17) 간편 편집바 [더보기]·[간단히]도 0.18초 미끄럼
 18) 사용법 줄바꿈: 카드 360→420px, 단어 중간 안 끊김(keep-all·pretty), 문장 단위 줄바꿈·문구 다듬기
 19) 오른쪽 메뉴: 처음 펼칠 땐 잠깐 강하게(기존), 그 뒤 지금 작업 칸은 옅은 테두리·굵은 왼쪽 막대로 계속 표시
+20) 팝업 오른쪽 위 ✕ 통일(항목 배치 정리·도형 선택·기호·글씨색·배치 잠금 창). 항목 배치 정리 [취소]는 흰 단추·오른쪽 끝으로 구분
+21) 항목 [＋ 추가] 단추: 항목 안쪽 글자·옆 화살표·번호·바깥 라벨을 골라도 뜸(목차·타임라인·순환)
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -192,6 +194,10 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .rv-guide-card .pc-guide-tpl-more{grid-column:1/-1;text-align:right;font-size:11.5px;color:#64748B}
 #templateCategories [data-category] .pc-cat-n{margin-left:5px;font-size:10.5px;font-weight:700;opacity:.7}
 .rv-guide-card .pc-guide-tpl{margin-top:-2px;padding:7px 10px;border-radius:8px;background:#FEF3C7;color:#78350F;font-size:13px}
+/* 팝업 오른쪽 위 ✕ */
+.pc-x{position:absolute;top:8px;right:8px;z-index:5;width:28px;height:28px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:#F1F5F9;color:#334155;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
+.pc-x:hover{background:#E2E8F0;color:#0F172A}
+.pc-x:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
 /* 오른쪽 메뉴: 지금 작업 칸 은은하게 */
 #inspector details.accordion.pc-sec-on{box-shadow:0 0 0 2px color-mix(in srgb,var(--pc-acc,#2563eb) 28%,transparent);border-radius:10px}
 #inspector details.accordion.pc-sec-on>summary{box-shadow:inset 6px 0 0 var(--acc)}
@@ -368,6 +374,39 @@ R("body:'<b>저장 ▾</b>에 모여 있습니다. 이어서 고칠 땐 <b>HTML 
   "body:'<b>저장 ▾</b>에 모여 있습니다.<br>이어서 고칠 땐 <b>HTML 저장</b>(Ctrl+S) · 나눠 줄 땐 <b>인쇄 · PDF</b>'")
 R("body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다. 위 도구줄의 <b>발표자 보기</b>를 누르면 새 창에 메모·다음 장·시간이 나옵니다.'",
   "body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다.<br><b>발표자 보기</b> = 새 창에 메모·다음 장·시간'")
+
+# ── 20) 팝업 오른쪽 위 ✕ 통일: 항목 배치 정리·도형 선택·기호·글씨색·배치 잠금 작은 창(양식·연결·연결도·그라데이션은 이미 있음) ──
+R("add('취소 · 현재 배치 유지',()=>renderInspector());dialog.append(actions);",
+  "add('취소 · 현재 배치 유지',()=>renderInspector());actions.lastElementChild?.classList.add('pc-adaptive-cancel');dialog.append(actions);")
+R(".rv-adaptive-actions button{height:40px;}",
+  ".rv-adaptive-actions button{height:40px;}\n.rv-adaptive-actions button.pc-adaptive-cancel{margin-left:auto;background:#fff;border:1px solid #94A3B8;color:#334155;font-weight:700}")
+R(".pc-tc-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px}", ".pc-tc-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;padding-right:32px}")
+R(".rv-adaptive-dialog h2{margin:0 0 12px;font-size:19px;}", ".rv-adaptive-dialog h2{margin:0 0 12px;padding-right:36px;font-size:19px;}")
+X_JS = r"""/* 팝업 오른쪽 위 ✕ 통일(pc-v12510): 없는 창에만 붙임, 닫기는 각 창의 원래 닫기 */
+const PC_X={
+ '#adaptiveDialog':el=>el.querySelector('.pc-adaptive-cancel')?.click(),
+ '#placementPicker':el=>el.querySelector('[data-action=cancelPlacement]')?.click(),
+ '#insertPicker':el=>el.querySelector('[data-action=cancelPlacement]')?.click(),
+ '#symbolPicker':el=>{el.hidden=true;},
+ '#pcTcPanel':()=>{if(typeof pcTcClose==='function')pcTcClose(false);},
+ '#pcLockPop':()=>{if(typeof pcLockClose==='function')pcLockClose();}};
+function pcAddX(){for(const sel in PC_X){const el=document.querySelector(sel);if(!el||el.querySelector(':scope>.pc-x'))continue;
+ if(getComputedStyle(el).position==='static')el.style.position='relative';
+ const b=document.createElement('button');b.type='button';b.className='pc-x';b.setAttribute('aria-label','닫기');b.title='닫기 (Esc)';b.textContent='✕';
+ b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();PC_X[sel](el);});el.append(b);}}
+new MutationObserver(()=>pcAddX()).observe(document.body,{childList:true,subtree:true});pcAddX();
+"""
+R("// Fonts may finish loading after the first layout pass.", X_JS + "// Fonts may finish loading after the first layout pass.")
+
+# ── 21) 항목 [＋ 추가] 단추: 항목 몸통뿐 아니라 그 안쪽 글자·옆 장식(화살표·번호)·바깥 라벨을 골라도 뜸 ──
+R(" if(o.role==='cycle-step'&&p.cycle)return {key:'cycle',role:'cycle-step',noun:'항목',count:Number(p.cycle.count||0),max:8};\n return null;}",
+  " if(o.role==='cycle-step'&&p.cycle)return {key:'cycle',role:'cycle-step',noun:'항목',count:Number(p.cycle.count||0),max:8};\n return pcStepOwner(p,o);}\n"
+  "function pcStepOwner(p,o){ /*pc-v12510 항목 안쪽 글자·옆 장식·라벨 → 그 항목*/\n"
+  " const role=p.toc?'toc-entry':p.timeline?'timeline-step':p.cycle?'cycle-step':null;if(!role||o.role===role||o._pcOwn)return null;\n"
+  " const items=p.objects.filter(x=>x.role===role&&!x.hidden);let it=o.parentId?items.find(x=>x.id===o.parentId):null;\n"
+  " if(!it){const cx=o.x+o.w/2,cy=o.y+o.h/2,m=o.role==='template-decor'?70:0;\n"
+  "  it=items.find(x=>cx>=x.x&&cx<=x.x+x.w&&cy>=x.y&&cy<=x.y+x.h)||(m?items.filter(x=>cx>=x.x-m&&cx<=x.x+x.w+m&&cy>=x.y-m&&cy<=x.y+x.h+m).sort((a,b)=>Math.hypot(a.x+a.w/2-cx,a.y+a.h/2-cy)-Math.hypot(b.x+b.w/2-cx,b.y+b.h/2-cy))[0]:null);}\n"
+  " return it?pcStepKind(p,{...it,_pcOwn:1}):null;}")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")
