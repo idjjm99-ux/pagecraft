@@ -100,12 +100,19 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(await n() === n0 && /15행/.test(await p.evaluate(() => document.querySelector('#saveStatus')?.textContent || '')), '16행 → 안내만, 문서 그대로');
     // 앱 개체 복사 우선순위
     const tid = await p.evaluate(() => Revival.getCurrentPage().objects[0]?.id);
+    const ids0 = await p.evaluate(() => Revival.getCurrentPage().objects.map(o => o.id));
     if (tid) { await p.evaluate(id => Revival.selectOne(id), tid); await p.waitForTimeout(200); await p.keyboard.press('Control+c'); await p.waitForTimeout(300); await blank(); await p.mouse.move(...at(300, 300)); await p.keyboard.press('Control+v'); await p.waitForTimeout(700);
-      L = await last(); ok(await n() === n0 + 1 && L.kind !== 'text' || (L.text !== '밖에서 복사한 글자'), '앱 개체 Ctrl+C → Ctrl+V = 개체', JSON.stringify([L.kind, L.text]));
+      L = await last(); ok(await n() === n0 + 1 && L.sel[0] && !ids0.includes(L.sel[0]) && L.text !== '밖에서 복사한 글자', '앱 개체 Ctrl+C → Ctrl+V = 개체', JSON.stringify([L.kind, L.text]));
       await p.keyboard.press('Control+z'); await p.waitForTimeout(300); }
     else { await p.evaluate(() => Revival.makeObject('shape')); await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('Control+c'); await p.waitForTimeout(300); await blank(); await p.keyboard.press('Control+v'); await p.waitForTimeout(700); L = await last(); ok(L.kind === 'shape', '앱 개체 Ctrl+C → Ctrl+V = 개체', L.kind); }
     const n1 = await n(); await blank(); await put({ 'text/plain': '나중에 복사한 바깥 글자' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(700);
     L = await last(); ok(await n() === n1 + 1 && L.kind === 'text' && L.text === '나중에 복사한 바깥 글자', '그 뒤 바깥 글자 복사 → 바깥 글자 우선', JSON.stringify([L.kind, L.text]));
+    // [선택 복사] 단추 + 클립보드 쓰기 실패(권한 없음 등) → Ctrl+V는 복사한 개체(예전 바깥 글자 아님)
+    { await put({ 'text/plain': '오래된 바깥 글자' }); await p.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')); document.execCommand = () => false; });
+      const sid = await p.evaluate(() => Revival.getCurrentPage().objects.at(-1).id); await p.evaluate(id => Revival.selectOne(id), sid); await p.waitForTimeout(200);
+      await p.locator('#inspectorTabs button').first().click(); await p.waitForTimeout(200); await p.evaluate(() => { const d = [...document.querySelectorAll('#inspector details.accordion')].find(x => x.querySelector('[data-action=copySelection]')); if (d) d.open = true; });
+      await p.click('#inspector [data-action=copySelection]'); await p.waitForTimeout(400); const nB = await n(); await blank(); await p.keyboard.press('Control+v'); await p.waitForTimeout(700);
+      const LB = await last(); ok(await n() === nB + 1 && LB.text !== '오래된 바깥 글자', '단추 복사·클립보드 쓰기 실패 → Ctrl+V = 복사한 개체', JSON.stringify([LB.kind, LB.text])); }
     // 기존 동작 그대로: 표 고르고 붙여넣기, 글 편집 중 붙여넣기
     await p.locator('#pageList .page-row').nth(3).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(500);
     const tb = await p.evaluate(() => Revival.getCurrentPage().objects.find(o => o.kind === 'table')?.id); const nT = await n();

@@ -1,6 +1,6 @@
 """PageCraft v12.52.0 — 장식선 색·빈 곳 붙여넣기·Esc 저장
 기준: v12.51.0 Lite.
- 1) (할 일 적기)
+ 1) 장식선 색(구분선 색·강조 띠 색) 2) 빈 곳 붙여넣기(바깥 글자 → 새 글 상자, 엑셀 칸 → 새 표) 3) Esc = 저장하고 편집 끝
 Usage: python3 -I patch/patch_v12520.py <PageCraft_v12.51.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -78,11 +78,19 @@ function pcPasteNewTable(raw){const rows=pcTSV(raw).filter((r,i,a)=>i<a.length-1
 R(""" if(waited){e.preventDefault();pasteSelectedObjects();}}
 window.addEventListener('paste',pcPasteRoute,true);""",
   """ const raw=dt?.getData('text/plain')||'';
- if(text&&!window.pcGridPasteTarget?.()&&!document.querySelector('dialog[open]')){e.preventDefault();e.stopImmediatePropagation();if(/\\t/.test(raw))pcPasteNewTable(raw);else pcPasteNewText(raw);return;}
+ if(text&&!window.pcGridPasteTarget?.()&&!document.querySelector('dialog[open]')&&!(PC_PASTE.unsynced&&st.objectClipboard?.length)){e.preventDefault();e.stopImmediatePropagation();if(/\\t/.test(raw))pcPasteNewTable(raw);else pcPasteNewText(raw);return;}
  if(waited){e.preventDefault();pasteSelectedObjects();}}
 window.addEventListener('paste',pcPasteRoute,true);""")
 R("""does:'복사 / 마우스 위치에 붙여넣기 (표·그래프 선택 중이면 엑셀·시트 칸 붙여넣기, 클립보드에 캡처 그림만 있으면 그림으로)'""",
   """does:'복사 / 마우스 위치에 붙여넣기 (표·그래프 선택 중이면 엑셀·시트 칸 붙여넣기, 클립보드에 캡처 그림만 있으면 그림으로, 빈 곳: 바깥 글자 → 새 글 상자 · 엑셀 칸 → 새 표)'""")
+
+# 2-1) 앱 복사 표시 글자가 클립보드에 들어갔는지 기억: 못 들어갔으면(권한 없음 등) 붙여넣기는 복사한 개체로(예전 동작)
+R("""try{navigator.clipboard?.writeText?.(PC_PASTE.marker)?.catch?.(()=>{});}catch(err){}status(items.length+'개 개체 복사됨""",
+  """PC_PASTE.unsynced=true;try{const w=navigator.clipboard?.writeText?.(PC_PASTE.marker);if(w?.then)w.then(()=>{PC_PASTE.unsynced=false;},()=>{});}catch(err){}status(items.length+'개 개체 복사됨""")
+R("""e.clipboardData.setData('text/plain',PC_PASTE.marker);e.preventDefault();},true);""",
+  """e.clipboardData.setData('text/plain',PC_PASTE.marker);PC_PASTE.unsynced=false;e.preventDefault();},true);""")
+R("""case 'copySelection':copySelectedObjects();break;""",
+  """case 'copySelection':if(copySelectedObjects()){PC_PASTE.copyAt=performance.now();try{document.execCommand('copy');}catch(err){}}break;""")
 
 # ── 3) Esc = 저장하고 편집 끝(파워포인트와 같음). 버리려면 Ctrl+Z. 한글 조합 중 Esc는 무시 ──
 R("""if(st.editing){finishEditing(false);e.preventDefault();return}hideMenus();return}""",
