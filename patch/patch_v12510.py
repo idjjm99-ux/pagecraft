@@ -12,7 +12,11 @@
 10) 양식 수 보이기: 양식 창 분류 단추 옆 숫자(전체 = 61), 첫 안내·사용법 1단계에 '양식 61종'
 11) 사용법 안내 점검: 회전·글자 맞춤·잠금 까닭/Alt+클릭·단추 설명/알림·발표자 보기 반영, '단추 설명 · 알림' 단계 추가(13→14단계)
 12) 글씨체 칸 잘림: 위 도구줄 150→172(≤1499: 128→164), 상세 설정 글꼴 칸은 모든 폭에서 한 줄 다 쓰고 [적용]은 아래(1351~1398: 156, 글자 크기 54→44·투명도 100→80으로 줄 수 그대로). 그래도 긴 이름(나눔스퀘어라운드 등)은 마우스 올리면 툴팁으로 전체 이름
-13) 시작 화면: 처음 받은 파일 = 편집 화면, HTML로 저장한 파일(data-pc-saved) = 발표 첫 장. 발표 [✎ 편집] 단추 진한 파랑
+13) 시작 화면: 처음 받은 파일 = 편집 화면, HTML로 저장한 파일(data-pc-saved) = 발표 첫 장. 발표 [✎ 편집] 단추 강조
+14) 사용법 다듬기: 1단계 양식 썸네일 6장(분류마다 1장, 3열)+'외 N종', 10단계 미디어 단추만 강조, 12단계 '실행 취소 · 다시 실행' 설명. 발표 [편집] 단추 노랑
+15) 오른쪽 탭 지금 위치 또렷하게: 안 고른 탭 흐린 회색, 고른 탭 굵게 + 파란 바탕 테두리 + 아래 작은 화살표
+16) 잠금에 막히면 위 [배치 잠금]·간편 편집바 자물쇠가 노랗게 깜빡이고, 알림에 [이것만 풀기]·[이 페이지 모두 풀기](이때만 알림 클릭 받음, 7초)
+17) 간편 편집바 [더보기]·[간단히]도 0.18초 미끄럼
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -52,13 +56,14 @@ R("""#inspectorTabs [data-inspector-tab]{font-weight:800;color:#1E293B;border:1p
 """/* #39 세그먼트 컨트롤 (v12.51): 한 틀(::after) 안에서 파란 바탕(::before)이 고른 탭으로 미끄러짐 */
 #inspectorTabs{position:relative;isolation:isolate;--pc-seg:2}
 #inspectorTabs::after{content:'';position:absolute;z-index:-2;inset:6px 8px;border:1px solid #CBD5E1;border-radius:12px;background:#fff}
-#inspectorTabs::before{content:'';position:absolute;z-index:-1;top:8px;bottom:8px;left:10px;width:calc((100% - 28px)/3);border-radius:10px;background:#1D4ED8;box-shadow:0 2px 8px rgba(29,78,216,.28);transform:translateX(calc(var(--pc-seg)*(100% + 4px)));transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+#inspectorTabs::before{content:'';position:absolute;z-index:-1;top:8px;bottom:8px;left:10px;width:calc((100% - 28px)/3);border-radius:10px;background:linear-gradient(180deg,#2563EB,#1D4ED8);box-shadow:0 0 0 2px #BFDBFE,0 3px 10px rgba(29,78,216,.35);transform:translateX(calc(var(--pc-seg)*(100% + 4px)));transition:transform .24s cubic-bezier(.2,.8,.2,1)}
 #inspectorTabs:has(>[data-inspector-tab]:nth-child(1)[aria-selected="true"]){--pc-seg:0}
 #inspectorTabs:has(>[data-inspector-tab]:nth-child(2)[aria-selected="true"]){--pc-seg:1}
 #inspectorTabs:not(:has(>[aria-selected="true"]))::before{opacity:0}
-#inspectorTabs [data-inspector-tab]{font-weight:800;color:#1E293B;border:1px solid transparent;background:transparent;border-radius:10px;transition:color .2s,background .15s}
-#inspectorTabs [data-inspector-tab] small{color:#475569;font-weight:600;transition:color .2s}
-#inspectorTabs [data-inspector-tab][aria-selected="true"]{background:transparent;color:#fff}
+#inspectorTabs [data-inspector-tab]{position:relative;font-weight:700;color:#64748B;border:1px solid transparent;background:transparent;border-radius:10px;transition:color .2s,background .15s}
+#inspectorTabs [data-inspector-tab] small{color:#94A3B8;font-weight:600;transition:color .2s}
+#inspectorTabs [data-inspector-tab][aria-selected="true"]{background:transparent;color:#fff;font-weight:800}
+#inspectorTabs [data-inspector-tab][aria-selected="true"]::after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:6px solid transparent;border-bottom:0;border-top-color:#1D4ED8;pointer-events:none}
 #inspectorTabs [data-inspector-tab][aria-selected="true"] small{color:#DBEAFE}
 #inspectorTabs [data-inspector-tab]:not([aria-selected="true"]):hover{background:#EFF6FF;color:#1D4ED8}
 @media (prefers-reduced-motion:reduce){#inspectorTabs::before,#inspectorTabs [data-inspector-tab],#inspectorTabs [data-inspector-tab] small{transition:none}}""")
@@ -101,11 +106,17 @@ function pcToast(text){ /* #28 토스트 · #31 복사 피드백 */
  PC_TOAST=PC_TOAST||{el:null,timer:0};let el=PC_TOAST.el;
  if(!el||!el.isConnected){el=document.createElement('div');el.id='pcToast';el.className='pc-toast';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
   el.innerHTML='<span class="pc-toast-ic" aria-hidden="true"></span><span class="pc-toast-tx"></span>';document.body.appendChild(el);PC_TOAST.el=el;}
- const kind=pcToastKind(text);el.dataset.kind=kind;el.classList.toggle('pc-toast-copy',/복사됨/.test(text));
+ el.querySelector('.pc-toast-act')?.remove();el.classList.remove('has-act');const kind=pcToastKind(text);el.dataset.kind=kind;el.classList.toggle('pc-toast-copy',/복사됨/.test(text));
  el.querySelector('.pc-toast-ic').innerHTML=PC_TOAST_IC[kind];el.querySelector('.pc-toast-tx').textContent=text;
  pcToastPlace(el);el.classList.add('is-in');
  clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,Math.min(6500,(kind==='warn'?3200:2200)+text.length*45));}
-function pcToastHide(){if(!PC_TOAST)return;clearTimeout(PC_TOAST.timer);PC_TOAST.el?.classList.remove('is-in');}
+function pcToastHide(){if(!PC_TOAST)return;clearTimeout(PC_TOAST.timer);PC_TOAST.el?.classList.remove('is-in','has-act');PC_TOAST.el?.querySelector('.pc-toast-act')?.remove();}
+function pcToastActions(list){const el=PC_TOAST?.el;if(!el||!el.classList.contains('is-in'))return;el.querySelector('.pc-toast-act')?.remove();
+ const box=document.createElement('span');box.className='pc-toast-act';
+ for(const a of list){const b=document.createElement('button');b.type='button';b.textContent=a.label;b.addEventListener('click',ev=>{ev.stopPropagation();pcToastHide();a.fn();});box.append(b);}
+ el.append(box);el.classList.add('has-act');pcToastPlace(el);
+ const arm=ms=>{clearTimeout(PC_TOAST.timer);PC_TOAST.timer=setTimeout(pcToastHide,ms);};arm(7000);
+ el.onpointerenter=()=>clearTimeout(PC_TOAST.timer);el.onpointerleave=()=>{if(el.classList.contains('has-act'))arm(2500);};}
 /* #33 툴팁: title을 잠시 떼어(브라우저 기본 말풍선과 겹치지 않게) 직접 그리고, 떠나면 되돌림 */
 function pcTipParse(title){const m=String(title||'').match(/\s*\(?((?:Ctrl|Shift|Alt)\+[^\s()]+)\)?\s*$/);return m?{text:title.slice(0,m.index).trim(),keys:m[1]}:{text:String(title||'').trim(),keys:''};}
 function pcSelCut(el){ /* 잘린 선택 칸: 고른 항목 전체 이름 */const t=el.options?.[el.selectedIndex]?.text||'';if(!t)return '';const cs=getComputedStyle(el),c=(pcSelCut.c=pcSelCut.c||document.createElement('canvas').getContext('2d'));c.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;return c.measureText(t).width>el.clientWidth-(parseFloat(cs.paddingLeft)||0)-26?t:'';}
@@ -146,11 +157,25 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-toast[data-kind=ok] .pc-toast-ic{color:#4ADE80}
 .pc-toast[data-kind=warn] .pc-toast-ic{color:#FBBF24}
 .pc-toast[data-kind=info] .pc-toast-ic{color:#93C5FD}
+/* 잠금 알림 단추: 이때만 클릭 받음 */
+.pc-toast.has-act{pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;row-gap:9px}
+.pc-toast-act{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.pc-toast-act button{border:0;border-radius:8px;padding:6px 11px;font:700 12.5px/1.2 inherit;font-family:inherit;cursor:pointer;background:#FBBF24;color:#3B2300}
+.pc-toast-act button+button{background:rgba(255,255,255,.14);color:#F8FAFC;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.pc-toast-act button:hover{filter:brightness(1.08)}
+.pc-toast-act button:focus-visible{outline:2px solid #FDE68A;outline-offset:2px}
+/* 잠금에 막힘: 위 [배치 잠금]·간편 편집바 자물쇠 깜빡임 */
+.pc-lock-flash{animation:pcLockFlash .8s ease-out 3;border-radius:9px}
+@keyframes pcLockFlash{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}35%{box-shadow:0 0 0 4px rgba(245,158,11,.85),0 0 14px rgba(245,158,11,.55)}}
 /* #31 복사 피드백 · #32 성공 체크: ✓가 선을 그리듯 나타남 */
 .pc-toast.is-in[data-kind=ok] .pc-draw{stroke-dasharray:14;stroke-dashoffset:14;animation:pcToastDraw .34s .08s ease-out forwards}
 .pc-toast.pc-toast-copy .pc-toast-ic{color:#38BDF8}
 @keyframes pcToastDraw{to{stroke-dashoffset:0}}
-/* 양식 수(분류 단추 옆) · 첫 안내 양식 수 */
+/* 양식 수(분류 단추 옆) · 첫 안내 양식 수 · 사용법 1단계 썸네일 */
+.rv-guide-card .pc-guide-tpls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 2px}
+.rv-guide-card .pc-guide-tpl-art{position:relative;aspect-ratio:1120/790;overflow:hidden;contain:paint;border:1px solid #E2E8F0;border-radius:6px;background:#fff}
+.rv-guide-card .pc-guide-tpl-art>.rv-stage{position:absolute;top:0;left:0;transform:scale(var(--s,.07));transform-origin:left top;pointer-events:none}
+.rv-guide-card .pc-guide-tpl-more{grid-column:1/-1;text-align:right;font-size:11.5px;color:#64748B}
 #templateCategories [data-category] .pc-cat-n{margin-left:5px;font-size:10.5px;font-weight:700;opacity:.7}
 .rv-guide-card .pc-guide-tpl{margin-top:-2px;padding:7px 10px;border-radius:8px;background:#FEF3C7;color:#78350F;font-size:13px}
 /* 접기·펴기 미끄럼 그림자 틀 */
@@ -159,29 +184,36 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 .pc-tip{position:fixed;z-index:2147483001;left:0;top:0;max-width:280px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;background:#1E293B;color:#F1F5F9;font-size:12px;font-weight:500;line-height:1.45;letter-spacing:-.01em;box-shadow:0 6px 18px rgba(15,23,42,.22);pointer-events:none;opacity:0;transition:opacity .12s ease;word-break:keep-all;overflow-wrap:anywhere}
 .pc-tip.is-in{opacity:1}
 .pc-tip kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Consolas,monospace;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;white-space:nowrap}
-@media (prefers-reduced-motion:reduce){.pc-toast,.pc-tip{transition:none}.pc-toast.is-in[data-kind=ok] .pc-draw{animation:none;stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.pc-lock-flash{animation:none;outline:3px solid #F59E0B;outline-offset:2px}.pc-toast,.pc-tip{transition:none}.pc-toast.is-in[data-kind=ok] .pc-draw{animation:none;stroke-dashoffset:0}}
 """
 R("</style><script id=\"embedded-font-license\"", CSS + "</style><script id=\"embedded-font-license\"")
 
 # ── 6) 배치 잠금 안내: 왜 막혔는지(자기 잠김 / 겹친 잠긴 개체 / 바깥 도형 잠김 / 안에 든 개체 잠김) ──
-LOCK_JS = r"""function pcLockWhy(active,extra,objects,point){ /*pc-v12510 배치 잠금 안내*/
+LOCK_JS = r"""var PC_LOCK_LAST=[];
+function pcLockOffer(){ /*pc-v12510 잠금에 막힘: 위 [배치 잠금]·간편 편집바 자물쇠 깜빡임 + 알림에서 [이것만 풀기]/[이 페이지 모두 풀기]*/
+ for(const el of [document.querySelector('.ribbon [data-action=pageLockMenu]'),document.querySelector('#quickBar [data-action=locked]')]){if(!el||!el.offsetParent)continue;clearTimeout(el._pcFlashT);el.classList.remove('pc-lock-flash');void el.offsetWidth;el.classList.add('pc-lock-flash');el._pcFlashT=setTimeout(()=>el.classList.remove('pc-lock-flash'),2600);}
+ const ids=[...PC_LOCK_LAST];if(!ids.length||typeof pcToastActions!=='function')return;
+ pcToastActions([
+  {label:ids.length>1?'이 '+ids.length+'개만 풀기':'이것만 풀기',fn:()=>{const os=ids.map(id=>current().objects.find(o=>o.id===id)).filter(o=>o&&o.locked);if(!os.length)return;mutate(()=>{for(const o of os)o.locked=false;});status('잠금 해제 · '+os.length+'개 (Ctrl+Z로 되돌리기)');}},
+  {label:'이 페이지 모두 풀기',fn:()=>{const b=document.createElement('button');b.type='button';b.hidden=true;b.dataset.action='pageUnlockMovables';document.body.append(b);b.click();b.remove();}}]);}
+function pcLockWhy(active,extra,objects,point){ /*pc-v12510 배치 잠금 안내*/
  const nm=o=>{let s=String(M.contentLabel(o)||'').replace(/\s+/g,' ').trim();if(s.length>14)s=s.slice(0,13)+'…';return '「'+(s||M.TYPE_LABEL[o.kind]||'개체')+'」';};
  const lockedBy=o=>{const seen=new Set();let n=o;while(n&&!seen.has(n.id)){if(n.locked)return n;seen.add(n.id);n=n.parentId?objects.get(n.parentId):null;}return null;};
- const self=active.find(o=>o.locked);
- if(self){
+ const self=active.find(o=>o.locked);PC_LOCK_LAST=[];
+ if(self){PC_LOCK_LAST=[self.id];
   const under=point?[...objects.values()].filter(o=>o!==self&&!o.hidden&&!o.unplaced&&point.x>=o.x&&point.x<=o.x+o.w&&point.y>=o.y&&point.y<=o.y+o.h&&!lockedBy(o)):[];
   return '배치 잠금: '+nm(self)+' 개체가 잠겨 있습니다. '+(under.length?'이 자리에 겹친 개체가 '+under.length+'개 더 있으니 Alt+클릭으로 바꿔 고르거나, 자물쇠를 푸세요.':'자물쇠를 풀어야 옮길 수 있습니다.');}
  const anc=active.map(lockedBy).find(Boolean);
- if(anc)return '배치 잠금: 이 개체를 담은 '+nm(anc)+'이(가) 잠겨 있어 함께 고정됩니다. 바깥 개체의 자물쇠를 푸세요.';
+ if(anc){PC_LOCK_LAST=[anc.id];return '배치 잠금: 이 개체를 담은 '+nm(anc)+'이(가) 잠겨 있어 함께 고정됩니다. 바깥 개체의 자물쇠를 푸세요.';}
  const kids=extra.filter(o=>lockedBy(o));
- if(kids.length)return '배치 잠금: 안에 든 '+nm(kids[0])+(kids.length>1?' 외 '+(kids.length-1)+'개':'')+' 개체가 잠겨 있어 함께 옮길 수 없습니다. [겹침·순서]에서 골라 자물쇠를 푸세요.';
+ if(kids.length){PC_LOCK_LAST=kids.map(o=>o.id);return '배치 잠금: 안에 든 '+nm(kids[0])+(kids.length>1?' 외 '+(kids.length-1)+'개':'')+' 개체가 잠겨 있어 함께 옮길 수 없습니다. [겹침·순서]에서 골라 자물쇠를 푸세요.';}
  return '배치 잠금 중: 먼저 자물쇠를 해제해야 이동할 수 있습니다.';}
 """
 R("function startDrag(e){", LOCK_JS + "function startDrag(e){")
 R("""  status('배치 잠금 중: 먼저 자물쇠를 해제해야 이동하거나 크기를 변경할 수 있습니다.');e.preventDefault();return;""",
-  """  status(pcLockWhy(active,children,objects,handle?null:stagePoint(e)));e.preventDefault();return;""")
+  """  status(pcLockWhy(active,children,objects,handle?null:stagePoint(e)));pcLockOffer();e.preventDefault();return;""")
 R("if(locked){status('배치 잠금 중: 먼저 자물쇠를 해제해야 이동할 수 있습니다.');return;}",
-  "if(locked){const objs=new Map(current().objects.map(o=>[o.id,o])),act=selected();status(pcLockWhy(act,list.filter(o=>!act.includes(o)),objs,null));return;}")
+  "if(locked){const objs=new Map(current().objects.map(o=>[o.id,o])),act=selected();status(pcLockWhy(act,list.filter(o=>!act.includes(o)),objs,null));pcLockOffer();return;}")
 
 # ── 7) 접기·펴기 0.18초 미끄럼(발표 도구줄 · 간편 편집바) ──────────────────
 # 0.86초 설계가 뒤 규칙(display:none)에 덮여 바로 바뀌던 것 → 겉 틀이 0.18초에 옛 자리→새 자리로 미끄러짐(FLIP 그림자)
@@ -243,7 +275,7 @@ R("function renderTemplateChooser(opts={}){",
 
 # ── 11) 사용법 안내 다시 점검: 새 기능(양식 수·회전·글자 맞춤·Alt+클릭·툴팁·알림·접기·발표자 보기) ──
 R("{target:'.ribbon [data-action=addPage]',extra:['.ribbon [data-action=template]'],title:'양식으로 페이지 추가',body:'<b>페이지 추가</b>에서 양식을 골라 새 장을 만듭니다. <b>양식 변경</b>은 지금 장의 모양만 바꿉니다.',ex:'여러 장을 골라 한 번에 추가할 수 있어요'}",
-  "{target:'.ribbon [data-action=addPage]',extra:['.ribbon [data-action=template]'],title:'양식으로 페이지 추가',body:'<b>페이지 추가</b>에서 양식 <b>{N}종</b> 중 골라 새 장을 만듭니다. <b>양식 변경</b>은 지금 장의 모양만 바꿉니다.',ex:'여러 장을 골라 한 번에 추가 · 분류 옆 숫자 = 양식 수'}")
+  "{target:'.ribbon [data-action=addPage]',extra:['.ribbon [data-action=template]'],title:'양식으로 페이지 추가',body:'<b>페이지 추가</b>에서 양식 <b>{N}종</b> 중 골라 새 장을 만듭니다. <b>양식 변경</b>은 지금 장의 모양만 바꿉니다.',thumbs:1,ex:'여러 장을 골라 한 번에 추가 · 분류 옆 숫자 = 양식 수'}")
 R("ex:'내 글꼴 추가: 상세 설정 › 페이지 설정 › ＋ 내 글꼴'}",
   "ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 상세 설정 › 페이지 설정 › ＋ 내 글꼴'}")
 R("title:'도형',body:'네모·원·화살표·글상자를 넣습니다. <b>끌어서</b> 옮기고 <b>모서리</b>로 크기를 바꿉니다.',ex:'방향키 = 1칸 · Shift+방향키 = 10칸 이동'}",
@@ -251,7 +283,7 @@ R("title:'도형',body:'네모·원·화살표·글상자를 넣습니다. <b>�
 R("title:'배치 잠금',body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b> 누르면 작은 창에서 <b>모두 풀기 · 모두 잠그기</b>. 숫자 = 잠긴 개수.',ex:'양식 개체가 안 움직이면 여기서 풀기'}",
   "title:'배치 잠금',body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b> 누르면 작은 창에서 <b>모두 풀기 · 모두 잠그기</b>. 숫자 = 잠긴 개수. 안 움직이면 <b>왜 막혔는지</b> 알림으로 알려 줍니다.',ex:'잠긴 개체가 위에 겹쳐 안 잡히면 Alt+클릭으로 아래 개체 고르기'}")
 R("{target:'#pcSaveMenu .pc-save-toggle',title:'저장 · PDF',",
-  "{target:'.ribbon [data-action=undo]',extra:['.ribbon [data-action=redo]'],title:'단추 설명 · 알림',body:'단추에 마우스를 올리면 <b>설명과 단축키</b>가 뜹니다. 저장·복사 같은 결과는 화면 아래 <b>알림</b>으로 잠깐 보입니다.',ex:'고른 개체 위 간편 편집바는 [접기]로 줄일 수 있어요'},\n {target:'#pcSaveMenu .pc-save-toggle',title:'저장 · PDF',")
+  "{target:'.ribbon [data-action=undo]',extra:['.ribbon [data-action=redo]'],title:'실행 취소 · 다시 실행',body:'잘못 고쳤으면 <b>실행 취소</b>(Ctrl+Z), 되살리려면 <b>다시 실행</b>(Ctrl+Y). 복사·저장 같은 결과는 화면 아래 <b>알림</b>으로 잠깐 보입니다.',ex:'단추에 마우스를 올리면 설명과 단축키가 떠요'},\n {target:'#pcSaveMenu .pc-save-toggle',title:'저장 · PDF',")
 R("title:'발표하기',body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다.',ex:'→ 다음 · ← 이전 · Esc 끝내기'}",
   "title:'발표하기',body:'<b>▶ 발표</b>를 누르면 전체 화면으로 시작합니다. 위 도구줄의 <b>발표자 보기</b>를 누르면 새 창에 메모·다음 장·시간이 나옵니다.',ex:'→ 다음 · ← 이전 · Esc 끝내기 · 도구줄 [접기]로 숨기기'}")
 R(" <h3>${s.title}</h3><p>${s.body}</p>${s.ex?`<div class=\"rv-guide-ex\">${s.ex}</div>`:''}",
@@ -281,7 +313,19 @@ R("renderAll(); startPresentation(st.project.pages[0].id); // Always launch dire
   "renderAll(); if(document.getElementById('revival-project')?.dataset.pcSaved==='1')startPresentation(st.project.pages[0].id); /*pc-v12510 저장본은 발표 첫 장, 처음 받은 파일은 편집 화면*/")
 # 발표 첫 장의 [✎ 편집] 단추: 연한 파랑 → 진한 파랑(눈에 띄게)
 R("#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#dcebf9!important;border-color:#b8d0e6!important;color:#1b4e74!important}",
-  "#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#1D4ED8!important;border-color:#1D4ED8!important;color:#fff!important;box-shadow:0 2px 8px rgba(29,78,216,.35)}")
+  "#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#FBBF24!important;border-color:#F59E0B!important;color:#3B2300!important;box-shadow:0 2px 10px rgba(245,158,11,.5)}")
+
+# ── 14) 사용법 다듬기: 1단계 양식 썸네일 · 10단계 미디어 단추만 강조 · 12단계 실행 취소 설명 ──
+R("{target:'.ribbon [data-action=media]',extra:['.header-actions [data-action=previewCurrentVideo]'],title:'영상',",
+  "{target:'.ribbon [data-action=media]',title:'영상',")
+R(" <h3>${s.title}</h3><p>${s.body.replace('{N}',pcTplCount()||'여러')}</p>${s.ex?`<div class=\"rv-guide-ex\">${s.ex}</div>`:''}",
+  " <h3>${s.title}</h3><p>${s.body.replace('{N}',pcTplCount()||'여러')}</p>${s.thumbs?'<div class=\"pc-guide-tpls\"></div>':''}${s.ex?`<div class=\"rv-guide-ex\">${s.ex}</div>`:''}")
+R("function guideCard(html){const root=document.querySelector('.rv-guide');if(!root)return;root.querySelector('.rv-guide-card').innerHTML=html;",
+  "function pcGuideThumbs(box){ /*pc-v12510 사용법 1단계: 분류마다 한 장씩 양식 썸네일(양식 창과 같은 그리기)*/\n try{const seen=new Set(),pick=[];for(const t of CATALOG){if(t.category==='기존 테마 예시 · 6종'||t.category==='기본'||seen.has(t.category))continue;seen.add(t.category);pick.push(t);if(pick.length>=6)break;}\n  const base=PALETTES.find(q=>q.id===current().themeId)||PALETTES[0];\n  for(const t of pick){const a=document.createElement('div');a.className='pc-guide-tpl-art';a.title=t.name;const pg=M.createPage(t,PALETTES.find(q=>q.id===t.recommendedThemeId)||base,0);applyRecommendedFonts(pg);a.append(V.renderPage(pg,CATALOG,PALETTES,'thumb'));box.append(a);}\n  const more=pcTplCount()-pick.length;if(more>0){const m=document.createElement('div');m.className='pc-guide-tpl-more';m.textContent='외 '+more+'종';box.append(m);}\n  requestAnimationFrame(()=>box.querySelectorAll('.pc-guide-tpl-art').forEach(a=>a.style.setProperty('--s',String(a.clientWidth/1120))));\n }catch(e){box.remove();}}\nfunction guideCard(html){const root=document.querySelector('.rv-guide');if(!root)return;root.querySelector('.rv-guide-card').innerHTML=html;{const tb=root.querySelector('.pc-guide-tpls');if(tb)pcGuideThumbs(tb);}")
+
+# ── 17) 간편 편집바 [더보기]·[간단히]도 0.18초 미끄럼 ──
+R("e.stopImmediatePropagation();e.preventDefault();st.qbMore=!st.qbMore;pxStore.set('pc-qb-more',st.qbMore?'1':'0');updateQuickBar();},true);",
+  "e.stopImmediatePropagation();e.preventDefault();pcMorph(()=>$('#quickBar'),()=>{st.qbMore=!st.qbMore;pxStore.set('pc-qb-more',st.qbMore?'1':'0');updateQuickBar();});},true);/*pc-v12510*/")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")

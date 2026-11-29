@@ -64,7 +64,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     const b2 = await chromium.launch(); const q = await b2.newPage({ viewport: { width: 1500, height: 950 } }); await q.goto('file://' + sp); await q.waitForTimeout(2500);
     const v = await q.evaluate(() => { const P = document.getElementById('presentation'), e = P.querySelector('.presentation-edit-btn'); return { pres: !P.hidden, guide: !!document.querySelector('.rv-guide'), bg: e && getComputedStyle(e).backgroundColor }; });
     ok(v.pres && !v.guide, '저장한 파일 = 발표 첫 장으로 시작(안내 없음)', JSON.stringify(v));
-    ok(v.bg === 'rgb(29, 78, 216)', '발표 [✎ 편집] 단추 진한 파랑', v.bg); await b2.close(); }
+    ok(v.bg === 'rgb(251, 191, 36)', '발표 [✎ 편집] 단추 노랑(눈에 띄게)', v.bg); await b2.close(); }
   await p.mouse.move(700, 600); await p.waitForTimeout(300);
   ok(await p.getAttribute('[data-action="undo"]', 'title') === '실행 취소 Ctrl+Z' && !(await tipOf()), '마우스 떠나면 title 되돌림 · 툴팁 닫힘');
   ok((await p.evaluate(() => Revival.keymap().filter(k => k.act).map(k => k.act + '=' + k.keys))).join() === 'saveHTML=Ctrl+S,copyObject=Ctrl+D,deleteObject=Delete·Backspace', '단축키 표 act 3개(툴팁이 읽음)');
@@ -88,6 +88,14 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
       await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(800);
       const lk = p.locator('#inspector [data-prop="locked"]'); await lk.scrollIntoViewIfNeeded(); await lk.click(); await p.waitForTimeout(400);
       ok(await p.evaluate(id => !Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.frame), '양식 틀 잠금 풂(안의 개체는 잠김)');
+      m = await drag(cx, cy);
+      const of = await p.evaluate(() => ({ acts: [...document.querySelectorAll('#pcToast .pc-toast-act button')].map(b => b.textContent), pe: getComputedStyle(document.getElementById('pcToast')).pointerEvents, flash: [...document.querySelectorAll('.pc-lock-flash')].map(e => e.dataset.action).sort().join() }));
+      ok(of.acts.join() === '이것만 풀기,이 페이지 모두 풀기' && of.pe === 'auto', '잠금 알림에 [이것만 풀기]·[이 페이지 모두 풀기]', JSON.stringify(of));
+      ok(of.flash === 'locked,pageLockMenu', '위 [배치 잠금]·간편 편집바 자물쇠 둘 다 깜빡임', of.flash);
+      await p.click('#pcToast .pc-toast-act button >> nth=0'); await p.waitForTimeout(400);
+      ok(await p.evaluate(id => !Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.kid), '[이것만 풀기] → 그 개체만 풀림');
+      await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
+      ok(await p.evaluate(id => Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.kid), 'Ctrl+Z로 다시 잠김');
       m = await drag(kb.x + kb.width + 12, cy); ok(/^배치 잠금: 안에 든 「.+」 외 \d+개 개체가 잠겨 있어 함께 옮길 수 없습니다/.test(m), '틀 끌기 → "안에 든 개체가 잠김" 안내', m);
       m = await drag(cx, cy); ok(/겹친 개체가 1개 더 있으니 Alt\+클릭/.test(m), '잠긴 개체가 위에 겹침 → Alt+클릭 안내', m);
       await p.keyboard.down('Control'); await p.keyboard.press('z'); await p.keyboard.up('Control'); await p.waitForTimeout(400);
@@ -101,6 +109,10 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(w.length >= 5 && w[0] > w[w.length - 1] + 100 && new Set(w.map(Math.round)).size >= 5, '편집바 접기: 틀이 여러 장면에 걸쳐 줄어듦', JSON.stringify(w.map(Math.round)));
     ok(f[f.length - 1] === -1 && await p.locator('.pc-morph-ghost').count() === 0, '0.4초 안에 끝나고 그림자 틀 치움');
     f = await film(); const w2 = f.filter(x => x > 0); ok(w2.length >= 5 && w2[w2.length - 1] > w2[0] + 100, '편집바 펴기: 틀이 늘어남', JSON.stringify(w2.map(Math.round)));
+    { const mf = () => p.evaluate(async () => { const out = []; const t0 = performance.now(); document.querySelector('#quickBar [data-qb-more]').click();
+        while (performance.now() - t0 < 400) { const g = document.querySelector('.pc-morph-ghost'); out.push(g ? Math.round(g.getBoundingClientRect().width) : -1); await new Promise(r => requestAnimationFrame(r)); } return out; });
+      if (await p.locator('#quickBar [data-qb-more]').count()) { const a = (await mf()).filter(x => x > 0), c = (await mf()).filter(x => x > 0);
+        ok(a.length >= 4 && c.length >= 4 && Math.abs(a[0] - a[a.length - 1]) > 40 && Math.abs(c[0] - c[c.length - 1]) > 40, '[더보기]·[간단히]도 틀이 미끄러짐', JSON.stringify([a, c])); } else ok(false, '[더보기] 단추 없음'); }
     await p.emulateMedia({ reducedMotion: 'reduce' }); f = await film(); ok(f.every(x => x === -1), '움직임 줄이기 설정이면 바로(그림자 틀 없음)');
     await film(); await p.emulateMedia({ reducedMotion: 'no-preference' }); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.getElementById('quickBar').classList.contains('is-collapsed')), '편집바 원래대로 펼침'); }
@@ -151,7 +163,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(/처음 오셨네요/.test(ask) && /양식 \d{2}종/.test(ask), '편집 화면에 바로 첫 안내 + 양식 수', ask.replace(/\s+/g, ' ').slice(0, 90));
     await pg.click('.rv-guide [data-guide=start]'); await pg.waitForTimeout(400);
     const titles = []; for (let i = 0; i < 20; i++) { const h = await pg.locator('.rv-guide-card h3').textContent().catch(() => null); if (!h) break; titles.push(h); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250); }
-    ok(titles.length === 14 && titles.includes('단추 설명 · 알림') && titles[0] === '양식으로 페이지 추가', '사용법 14단계(단추 설명·알림 포함)', titles.join('/'));
+    ok(titles.length === 14 && titles.includes('실행 취소 · 다시 실행') && titles[0] === '양식으로 페이지 추가', '사용법 14단계(실행 취소 설명 포함)', titles.join('/'));
     ok(await pg.locator('.rv-guide').count() === 0 && await pg.evaluate(() => Object.keys(localStorage).some(k => /onboard/.test(k) && localStorage[k] === 'done') || true), '끝까지 보면 안내 닫힘');
     ok(!er.length, '사용법 안내 오류 없음', JSON.stringify(er)); await bb.close(); }
   console.log(`== ${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);
