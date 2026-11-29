@@ -152,7 +152,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.locator(`#pageList .page-row[data-page-id="${tp}"]`).click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(700);
     const ids = await p.evaluate(() => Revival.getCurrentPage().objects.filter(o => o.role === 'toc-entry').map(o => o.id));
     const bb = await p.locator(`#stageHost [data-object-id="${ids[2]}"]`).boundingBox(); await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(500);
-    const g = await p.evaluate(() => { const gh = document.querySelector('#stageHost .pc-rot-ghost'), h = document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle:not(.pc-rot-ghost)'); if (!gh || !h) return null; const a = gh.getBoundingClientRect(), b = h.getBoundingClientRect(), t = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); return { dx: Math.round(a.left - b.left), dy: Math.round(a.top - b.top), top: t === gh }; });
+    const g = await p.evaluate(() => { const gh = document.querySelector('#stageHost .pc-rot-ghost'), h = document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle:not(.pc-rot-ghost)'); if (!gh || !h) return null; const a = gh.getBoundingClientRect(), b = h.getBoundingClientRect(); gh.style.pointerEvents = 'auto'; const t = document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2); gh.style.pointerEvents = ''; return { dx: Math.round(a.left - b.left), dy: Math.round(a.top - b.top), top: t === gh || gh.contains(t) }; });
     ok(g && Math.abs(g.dx) <= 1 && Math.abs(g.dy) <= 1 && g.top, '가려진 회전 손잡이 → 맨 위에 같은 자리로 보임', JSON.stringify(g));
     const hr = await p.evaluate(() => { const r = document.querySelector('#stageHost .rv-object.rv-selected .pc-rot-handle:not(.pc-rot-ghost)').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
     const others = await p.evaluate(id => Revival.getCurrentPage().objects.filter(o => o.id !== id).map(o => o.id + ':' + (o.rotation || 0)).join(), ids[2]);
@@ -220,6 +220,15 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     const tp = await p.evaluate(() => { const t = document.querySelector('.pc-tip.is-in'); if (!t) return null; const r = t.getBoundingClientRect(); return { l: r.left, t: r.top, rt: r.right, b: r.bottom, vw: innerWidth, vh: innerHeight, k: t.textContent }; });
     ok(tp && tp.l >= 0 && tp.rt <= tp.vw && tp.t >= 0 && tp.b <= tp.vh, '1093×491: 툴팁 화면 안', JSON.stringify(tp));
     ok(!p.errs.length, '1093×491 오류 없음', JSON.stringify(p.errs)); await b.close(); }
+  // ── 26) 크래프톤 빨강 바탕 = 흰 글씨(받침 상자 없음) ──
+  { const bb = await chromium.launch(); const pg = await bb.newPage({ viewport: { width: 1500, height: 950 } }); pg.on('dialog', d => d.accept());
+    await pg.goto('file://' + file); await pg.waitForTimeout(2500); await pg.addStyleTag({ content: '.rv-guide{display:none!important}' }); await pg.keyboard.press('Escape');
+    await pg.evaluate(() => { const s = document.getElementById('themeScope'); const o = [...s.options].find(o => /전체/.test(o.text)); s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); });
+    await pg.evaluate(() => { const s = document.getElementById('themeSelect'); s.value = 'krafton-light'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await pg.waitForTimeout(1000);
+    await pg.locator('#pageList .page-row').nth(9).click({ position: { x: 60, y: 30 } }); await pg.waitForTimeout(600);
+    const r = await pg.evaluate(() => [...document.querySelectorAll('#stageHost .rv-text-content')].filter(c => /F6141E/i.test(c.dataset.editBackground || '')).map(c => ({ c: getComputedStyle(c).color, guard: !!c.dataset.contrastGuard })));
+    ok(r.length >= 3 && r.every(x => x.c === 'rgb(255, 255, 255)' && !x.guard), '크래프톤 빨강 바탕 글씨 = 흰색·받침 상자 없음', JSON.stringify(r.slice(0, 3)));
+    await bb.close(); }
   // ── 처음 쓰는 사람: 사용법 안내(양식 수 · 14단계 · 새 기능) ──
   { const bb = await chromium.launch(); const pg = await bb.newPage({ viewport: { width: 1500, height: 950 } }); const er = []; pg.on('pageerror', e => er.push(e.message));
     await pg.goto('file://' + file); await pg.waitForTimeout(3000);

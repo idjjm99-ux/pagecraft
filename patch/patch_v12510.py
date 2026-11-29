@@ -25,6 +25,7 @@
 23) 간편 편집바: 편집 칸보다 넓으면 칸 폭에 맞춰 두 줄, 위치도 칸 안(오른쪽 메뉴 덮지 않음)
 24) 업무 흐름도 글씨색: 선택 단계 [글씨색]·[글씨색 자동], 흐름도 전체 [글씨색 (전체)]·[모두 자동]. 기본값이면 저장 안 함
 25) 고른 도형 우선(회전): 손잡이가 아래·위 도형에 가려지면 맨 위에 보이게 하고 그 자리 누르면 고른 도형이 돌아감. 쌓임 순서·위에 얹힌 글자 누르기는 그대로
+26) 선명한 색 바탕(크래프톤 빨강 등) 자동 글씨색: 흰색 대비 3 이상이면 흰색 우선, 이때 어두운 받침 상자 안 씌움
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -476,6 +477,12 @@ R("else if(field==='lineColor')f.lineColor=value;", "else if(field==='lineColor'
 R("  if(field==='fill'){x.fill=value;return true;}return false;});", "  if(field==='fill'){x.fill=value;return true;}if(field==='color'){if(x.color===value)return false;x.color=value;return true;}return false;});")
 R(" if(a==='flowFillReset')",
   " if(a==='flowColorReset'){const n=flowSelectedNode();if(n)flowEdit(f=>{const x=f.nodes.find(k=>k.id===n.id);if(!x||!x.color)return false;delete x.color;return true;});return;}\n if(a==='flowTextAuto'){flowEdit(f=>{let c=!!f.textColor;delete f.textColor;for(const x of f.nodes)if(x.color){delete x.color;c=true;}return c;});return;}\n if(a==='flowFillReset')")
+
+# ── 26) 선명한 색 바탕(크래프톤 빨강 등) 자동 글씨색: 흰색 대비 3 이상이면 흰색 우선(검정이 수치상 근소하게 높아도 눈엔 안 띔) ──
+R(" const d=score(dark),l=score(light),color=d>=l?dark:light;\n return {color,worst:Math.max(d,l),middle:samples[4],sampleCount:samples.length};",
+  " const d=score(dark),l=score(light),vivid=l>=3&&samples.every(pcVividBg);/*pc-v12510*/const color=vivid?light:d>=l?dark:light;\n return {color,worst:vivid?Math.max(l,4.5):Math.max(d,l),middle:samples[4],sampleCount:samples.length,vivid};")
+R("function autoTextContrast(o,page,palettes){",
+  "function pcVividBg(hex){ /*pc-v12510 채도 높고 중간 밝기(빨강·파랑·보라 등) = 흰 글씨가 더 잘 보임*/\n if(!M.isHex(hex))return false;const v=String(hex).replace('#','');const f=v.length===3?v.split('').map(c=>c+c).join(''):v.slice(0,6);const [r,g,b]=[0,2,4].map(i=>parseInt(f.slice(i,i+2),16)/255);\n const mx=Math.max(r,g,b),mn=Math.min(r,g,b),L=(mx+mn)/2,S=mx===mn?0:(mx-mn)/(1-Math.abs(2*L-1));return S>=.55&&L>=.28&&L<=.62;}\nfunction autoTextContrast(o,page,palettes){")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")
