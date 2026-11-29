@@ -9,7 +9,7 @@ async function open(f, vp = { width: 1500, height: 950 }) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto('file://' + f); await p.waitForTimeout(1500);
-  await p.locator('#presentation button', { hasText: '편집' }).first().click(); await p.waitForTimeout(1200);
+  if (await p.locator('#presentation').isVisible()) { await p.locator('#presentation button', { hasText: '편집' }).first().click(); await p.waitForTimeout(1200); } // v12.51: 처음 받은 파일은 편집 화면으로 시작
   await p.addStyleTag({ content: '.rv-guide{display:none!important;pointer-events:none!important}' });
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   return { b, p };

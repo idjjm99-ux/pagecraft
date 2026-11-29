@@ -12,6 +12,7 @@
 10) 양식 수 보이기: 양식 창 분류 단추 옆 숫자(전체 = 61), 첫 안내·사용법 1단계에 '양식 61종'
 11) 사용법 안내 점검: 회전·글자 맞춤·잠금 까닭/Alt+클릭·단추 설명/알림·발표자 보기 반영, '단추 설명 · 알림' 단계 추가(13→14단계)
 12) 글씨체 칸 잘림: 위 도구줄 150→172(≤1499: 128→164), 상세 설정 글꼴 칸은 모든 폭에서 한 줄 다 쓰고 [적용]은 아래. 그래도 긴 이름(나눔스퀘어라운드 등)은 마우스 올리면 툴팁으로 전체 이름
+13) 시작 화면: 처음 받은 파일 = 편집 화면, HTML로 저장한 파일(data-pc-saved) = 발표 첫 장. 발표 [✎ 편집] 단추 진한 파랑
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -267,6 +268,16 @@ R(".scope-fonts>.inspect-button{white-space:nowrap;margin-top:13px}", ".scope-fo
 R(""" .scope-fonts{grid-template-columns:minmax(0,1fr);gap:4px 0}
  .scope-fonts>.inspect-button{margin-top:0;justify-self:end}
 }""", "}")
+
+# ── 13) 시작 화면: 처음 받은 파일 = 편집 화면(사용법 안내 바로), 내가 HTML로 저장한 파일 = 발표 첫 장(받는 사람은 보는 사람) ──
+# 저장할 때 #revival-project 에 data-pc-saved="1" 표시(프로젝트 데이터는 그대로). 표시 없는 파일 = 배포본
+R("projectNode.textContent=JSON.stringify(project).replace(/</g,'\\\\u003c');",
+  "projectNode.textContent=JSON.stringify(project).replace(/</g,'\\\\u003c');projectNode.setAttribute('data-pc-saved','1');/*pc-v12510 저장본 표시 → 발표 첫 장으로 시작*/")
+R("renderAll(); startPresentation(st.project.pages[0].id); // Always launch directly into the first presentation slide.",
+  "renderAll(); if(document.getElementById('revival-project')?.dataset.pcSaved==='1')startPresentation(st.project.pages[0].id); /*pc-v12510 저장본은 발표 첫 장, 처음 받은 파일은 편집 화면*/")
+# 발표 첫 장의 [✎ 편집] 단추: 연한 파랑 → 진한 파랑(눈에 띄게)
+R("#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#dcebf9!important;border-color:#b8d0e6!important;color:#1b4e74!important}",
+  "#presentation .presentation-top .presentation-actions .presentation-edit-btn{background:#1D4ED8!important;border-color:#1D4ED8!important;color:#fff!important;box-shadow:0 2px 8px rgba(29,78,216,.35)}")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")

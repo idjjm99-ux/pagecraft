@@ -9,7 +9,7 @@ async function open(f, vp = { width: 1500, height: 950 }) {
   await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('dialog', d => d.accept());
   await p.goto('file://' + f); await p.waitForTimeout(1500);
-  await p.locator('#presentation button', { hasText: '편집' }).first().click(); await p.waitForTimeout(1200);
+  if (await p.locator('#presentation').isVisible()) { await p.locator('#presentation button', { hasText: '편집' }).first().click(); await p.waitForTimeout(1200); } // v12.51: 처음 받은 파일은 편집 화면으로 시작
   await p.addStyleTag({ content: '.rv-guide{display:none!important;pointer-events:none!important}' });
   await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   return { b, ctx, p };
@@ -59,6 +59,12 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.evaluate(() => document.querySelector('[data-action=saveHTML]').click())]);
   const saved = require('fs').readFileSync(await dl.path(), 'utf8');
   ok(!saved.includes('id="pcToast"') && !saved.includes('class="pc-tip') && !saved.includes('data-pc-tip-title="') && saved.includes('title="실행 취소 Ctrl+Z"'), '저장 파일: 토스트·툴팁 없음, title 그대로');
+  { const sp = require('path').join(require('os').tmpdir(), 'pc_saved_v51.html'); require('fs').writeFileSync(sp, saved);
+    ok(/id="revival-project"[^>]*data-pc-saved="1"|data-pc-saved="1"[^>]*id="revival-project"/.test(saved), '저장 파일에 저장본 표시(data-pc-saved)');
+    const b2 = await chromium.launch(); const q = await b2.newPage({ viewport: { width: 1500, height: 950 } }); await q.goto('file://' + sp); await q.waitForTimeout(2500);
+    const v = await q.evaluate(() => { const P = document.getElementById('presentation'), e = P.querySelector('.presentation-edit-btn'); return { pres: !P.hidden, guide: !!document.querySelector('.rv-guide'), bg: e && getComputedStyle(e).backgroundColor }; });
+    ok(v.pres && !v.guide, '저장한 파일 = 발표 첫 장으로 시작(안내 없음)', JSON.stringify(v));
+    ok(v.bg === 'rgb(29, 78, 216)', '발표 [✎ 편집] 단추 진한 파랑', v.bg); await b2.close(); }
   await p.mouse.move(700, 600); await p.waitForTimeout(300);
   ok(await p.getAttribute('[data-action="undo"]', 'title') === '실행 취소 Ctrl+Z' && !(await tipOf()), '마우스 떠나면 title 되돌림 · 툴팁 닫힘');
   ok((await p.evaluate(() => Revival.keymap().filter(k => k.act).map(k => k.act + '=' + k.keys))).join() === 'saveHTML=Ctrl+S,copyObject=Ctrl+D,deleteObject=Delete·Backspace', '단축키 표 act 3개(툴팁이 읽음)');
@@ -139,10 +145,10 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(!p.errs.length, '1093×491 오류 없음', JSON.stringify(p.errs)); await b.close(); }
   // ── 처음 쓰는 사람: 사용법 안내(양식 수 · 14단계 · 새 기능) ──
   { const bb = await chromium.launch(); const pg = await bb.newPage({ viewport: { width: 1500, height: 950 } }); const er = []; pg.on('pageerror', e => er.push(e.message));
-    await pg.goto('file://' + file); await pg.waitForTimeout(1500); ok(await pg.locator('.rv-guide').count() === 0, '첫 화면(발표 첫 장)에는 안내 안 뜸');
-    await pg.locator('#presentation button', { hasText: '편집' }).first().click(); await pg.waitForTimeout(2500);
+    await pg.goto('file://' + file); await pg.waitForTimeout(3000);
+    ok(await pg.evaluate(() => document.getElementById('presentation').hidden && !!document.querySelector('#stageHost .rv-object')), '처음 받은 파일 = 편집 화면으로 시작');
     const ask = await pg.locator('.rv-guide-card').textContent().catch(() => '');
-    ok(/처음 오셨네요/.test(ask) && /양식 \d{2}종/.test(ask), '편집 들어가면 첫 안내 + 양식 수', ask.replace(/\s+/g, ' ').slice(0, 90));
+    ok(/처음 오셨네요/.test(ask) && /양식 \d{2}종/.test(ask), '편집 화면에 바로 첫 안내 + 양식 수', ask.replace(/\s+/g, ' ').slice(0, 90));
     await pg.click('.rv-guide [data-guide=start]'); await pg.waitForTimeout(400);
     const titles = []; for (let i = 0; i < 20; i++) { const h = await pg.locator('.rv-guide-card h3').textContent().catch(() => null); if (!h) break; titles.push(h); await pg.keyboard.press('Enter'); await pg.waitForTimeout(250); }
     ok(titles.length === 14 && titles.includes('단추 설명 · 알림') && titles[0] === '양식으로 페이지 추가', '사용법 14단계(단추 설명·알림 포함)', titles.join('/'));

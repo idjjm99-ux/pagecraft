@@ -2,7 +2,7 @@
 // 첫 안내 한 번에 닫기 · 저장 메뉴(열기·키보드·바깥 클릭·항목 5종) · 탭 제목 · 서명 버전 · 저장본 다시 열기 중복 없음 · 화면 4종 도구줄
 const L=(()=>{const { chromium } = require('playwright');return {
  open:async(file,vp)=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:vp});const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(e.message));p.on('dialog',d=>d.accept());await p.goto('file://'+require('path').resolve(file));await p.waitForTimeout(1200);return {b,p};},
- toEdit:async p=>{await p.locator('#presentation button',{hasText:'편집'}).first().click();await p.waitForTimeout(1200);}}})(); const fs=require('fs');
+ toEdit:async p=>{if(await p.locator('#presentation').isVisible()){await p.locator('#presentation button',{hasText:'편집'}).first().click();await p.waitForTimeout(1200);}}}})(); const fs=require('fs');
 let pass=0,fail=0;const ok=(c,m,x='')=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+m+' '+(x||''));};
 const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.buildVersion()), v = (require('path').basename(file).match(/v(\d+\.\d+\.\d+)/) || [])[1] || (bv.match(/v(\d+\.\d+\.\d+)/) || [])[1], sig = await p.locator('#rv-app-signature').textContent(); return { v, bv, sig, okV: bv.startsWith('PageCraft v' + v), okSig: sig.includes('v' + v) }; };
 (async()=>{
