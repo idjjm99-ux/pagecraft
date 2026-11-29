@@ -67,6 +67,25 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await p.hover('[data-action="copyObject"]'); await p.waitForTimeout(800);
   tp = await tipOf(); ok(tp && tp.kbd.join() === 'Ctrl+D', '#33 title 없는 [개체 복제]도 단축키 툴팁(PC_KEYMAP)', JSON.stringify(tp));
   await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(200); ok(!(await tipOf()), '누르면 툴팁 닫힘');
+  // ── 6) 배치 잠금 안내: 막힌 까닭 ──
+  await p.keyboard.press('Escape'); await p.locator('#pageList .page-card, #pageList [data-page-id]').first().click().catch(() => {}); await p.waitForTimeout(500);
+  { const ids = await p.evaluate(() => { const pg = Revival.getCurrentPage ? Revival.getCurrentPage() : Revival.getProject().pages[0]; const o = pg.objects; const f = o.find(x => x.role === 'template-frame'); return f ? { frame: f.id, kid: o.find(x => x.parentId === f.id).id } : null; });
+    ok(!!ids, '잠금 시험: 첫 쪽에 양식 틀과 안에 든 개체');
+    if (ids) {
+      const el = id => p.locator(`#stageHost [data-object-id="${id}"]`);
+      const drag = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 30, y + 10, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(300); return p.textContent('#saveStatus'); };
+      const kb = await el(ids.kid).boundingBox(), cx = kb.x + kb.width / 2, cy = kb.y + kb.height / 2;
+      let m = await drag(cx, cy); ok(/^배치 잠금: 「.+」 개체가 잠겨 있습니다\. 자물쇠를 풀어야/.test(m), '잠긴 개체 끌기 → 그 개체 이름으로 안내', m);
+      t = await toastOf(); ok(t && t.on && t.kind === 'warn', '잠금 안내 토스트 = 주의(!)', t && t.kind);
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200); ok(/개체가 잠겨 있습니다/.test(await p.textContent('#saveStatus')), '방향키도 같은 안내');
+      for (let i = 0; i < 4; i++) { if (JSON.stringify(await p.evaluate(() => Revival.getSelected())).includes(ids.frame)) break; await p.keyboard.down('Alt'); await p.mouse.click(cx, cy); await p.keyboard.up('Alt'); await p.waitForTimeout(300); }
+      await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(800);
+      const lk = p.locator('#inspector [data-prop="locked"]'); await lk.scrollIntoViewIfNeeded(); await lk.click(); await p.waitForTimeout(400);
+      ok(await p.evaluate(id => !Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.frame), '양식 틀 잠금 풂(안의 개체는 잠김)');
+      m = await drag(kb.x + kb.width + 12, cy); ok(/^배치 잠금: 안에 든 「.+」 외 \d+개 개체가 잠겨 있어 함께 옮길 수 없습니다/.test(m), '틀 끌기 → "안에 든 개체가 잠김" 안내', m);
+      m = await drag(cx, cy); ok(/겹친 개체가 1개 더 있으니 Alt\+클릭/.test(m), '잠긴 개체가 위에 겹침 → Alt+클릭 안내', m);
+      await p.keyboard.down('Control'); await p.keyboard.press('z'); await p.keyboard.up('Control'); await p.waitForTimeout(400);
+    } }
   // ── 발표 중엔 토스트 없음 ──
   await p.keyboard.press('Control+c'); await p.waitForTimeout(300); ok((await toastOf()).on, '발표 직전 토스트 떠 있음');
   await p.locator('.header-actions button', { hasText: '발표' }).last().click(); await p.waitForTimeout(1200);

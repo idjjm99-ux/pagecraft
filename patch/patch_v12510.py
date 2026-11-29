@@ -5,6 +5,7 @@
  3) #33 툴팁: title 달린 단추에 직접 그린 말풍선(0.45초 뒤). 단축키는 글자 칩으로, title 없는 단추는 PC_KEYMAP의 act로 단축키만
  4) #01 토글 스위치: 켜기/끄기 설정 체크박스(.prop-row 바로 아래·정렬 안내선·개체 경계 표시) → 스위치 모양(CSS만)
  5) #39 세그먼트 컨트롤: 상세 설정 탭 3개를 한 틀로, 파란 바탕이 고른 탭으로 미끄러져 이동(CSS :has, JS 없음)
+ 6) 배치 잠금 안내: 막힌 까닭을 알려 줌(그 개체 잠김 · 겹친 잠긴 개체 → Alt+클릭 · 바깥 도형 잠김 · 안에 든 개체 잠김)
 Usage: python3 -I patch/patch_v12510.py <PageCraft_v12.50.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -80,7 +81,7 @@ const PC_TOAST_IC={
  warn:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.2"/><path d="M10 5.6v5.6M10 14.1v.3"/></svg>',
  info:'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.2"/><path d="M10 9.2v5.2M10 5.9v.3"/></svg>'};
 function pcToastKind(t){
- if(/실패|없습니다|못했|못합니다|먼저|하세요|불가|초과|올바르지|막혀|비어|잠금 중|잠긴|수 없|이어야|동일해야|최대/.test(t))return 'warn';
+ if(/실패|없습니다|못했|못합니다|먼저|하세요|불가|초과|올바르지|막혀|비어|잠금 중|잠긴|잠겨|배치 잠금:|수 없|이어야|동일해야|최대/.test(t))return 'warn';
  if(/복사됨|완료|저장됨|했습니다|었습니다|켜짐|꺼짐|열었습니다/.test(t))return 'ok';
  return 'info';}
 function pcToastPlace(el){ /* 편집 화면(가운데 칸) 아래 가운데 */
@@ -148,6 +149,26 @@ CSS = """/* ══════ v12.51: UI 지침 #28 토스트 · #31 복사 피
 @media (prefers-reduced-motion:reduce){.pc-toast,.pc-tip{transition:none}.pc-toast.is-in[data-kind=ok] .pc-draw{animation:none;stroke-dashoffset:0}}
 """
 R("</style><script id=\"embedded-font-license\"", CSS + "</style><script id=\"embedded-font-license\"")
+
+# ── 6) 배치 잠금 안내: 왜 막혔는지(자기 잠김 / 겹친 잠긴 개체 / 바깥 도형 잠김 / 안에 든 개체 잠김) ──
+LOCK_JS = r"""function pcLockWhy(active,extra,objects,point){ /*pc-v12510 배치 잠금 안내*/
+ const nm=o=>{let s=String(M.contentLabel(o)||'').replace(/\s+/g,' ').trim();if(s.length>14)s=s.slice(0,13)+'…';return '「'+(s||M.TYPE_LABEL[o.kind]||'개체')+'」';};
+ const lockedBy=o=>{const seen=new Set();let n=o;while(n&&!seen.has(n.id)){if(n.locked)return n;seen.add(n.id);n=n.parentId?objects.get(n.parentId):null;}return null;};
+ const self=active.find(o=>o.locked);
+ if(self){
+  const under=point?[...objects.values()].filter(o=>o!==self&&!o.hidden&&!o.unplaced&&point.x>=o.x&&point.x<=o.x+o.w&&point.y>=o.y&&point.y<=o.y+o.h&&!lockedBy(o)):[];
+  return '배치 잠금: '+nm(self)+' 개체가 잠겨 있습니다. '+(under.length?'이 자리에 겹친 개체가 '+under.length+'개 더 있으니 Alt+클릭으로 바꿔 고르거나, 자물쇠를 푸세요.':'자물쇠를 풀어야 옮길 수 있습니다.');}
+ const anc=active.map(lockedBy).find(Boolean);
+ if(anc)return '배치 잠금: 이 개체를 담은 '+nm(anc)+'이(가) 잠겨 있어 함께 고정됩니다. 바깥 개체의 자물쇠를 푸세요.';
+ const kids=extra.filter(o=>lockedBy(o));
+ if(kids.length)return '배치 잠금: 안에 든 '+nm(kids[0])+(kids.length>1?' 외 '+(kids.length-1)+'개':'')+' 개체가 잠겨 있어 함께 옮길 수 없습니다. [겹침·순서]에서 골라 자물쇠를 푸세요.';
+ return '배치 잠금 중: 먼저 자물쇠를 해제해야 이동할 수 있습니다.';}
+"""
+R("function startDrag(e){", LOCK_JS + "function startDrag(e){")
+R("""  status('배치 잠금 중: 먼저 자물쇠를 해제해야 이동하거나 크기를 변경할 수 있습니다.');e.preventDefault();return;""",
+  """  status(pcLockWhy(active,children,objects,handle?null:stagePoint(e)));e.preventDefault();return;""")
+R("if(locked){status('배치 잠금 중: 먼저 자물쇠를 해제해야 이동할 수 있습니다.');return;}",
+  "if(locked){const objs=new Map(current().objects.map(o=>[o.id,o])),act=selected();status(pcLockWhy(act,list.filter(o=>!act.includes(o)),objs,null));return;}")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.50.0 · 배율 화면·겹침 이름·CSS 우선순위 정리';", "const BUILD_VERSION='PageCraft v12.51.0 · UI 지침 5종: 토스트·툴팁·복사 피드백·토글 스위치·세그먼트 컨트롤';")
