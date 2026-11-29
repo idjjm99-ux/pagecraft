@@ -70,7 +70,8 @@ function pcPasteNewText(raw){const txt=String(raw||'').replace(/\\r\\n?/g,'\\n')
  const rows=lines.reduce((a,l)=>a+Math.max(1,Math.ceil(em(l)*fs/(w-36))),0),h=Math.round(M.clamp(rows*fs*1.45+24,60,700)),pl=pcPastePlace(w,h);
  const o=M.blankObject('text',pl.x,pl.y,w,h);o.text=txt;return pcPasteAdd(o,'붙여넣은 글자로 새 글 상자를 만들었습니다',pl.mp);}
 function pcPasteGrid(raw){if(!/\\t/.test(raw))return null;const rows=pcTSV(raw).filter((r,i,a)=>i<a.length-1||r.some(c=>String(c).trim()));if(!rows.length)return null;
- const C=rows[0].length;return C>=2&&rows.every(r=>r.length===C)&&rows.some(r=>String(r[0]).trim())?rows:null;}
+ const lines=String(raw).replace(/\\r\\n?/g,'\\n').replace(/\\n+$/,'').split('\\n'),cnt=new Set(lines.map(l=>l.split('\\t').length)),C=rows[0].length;
+ return C>=2&&(cnt.size===1||/"/.test(raw))&&rows.some(r=>String(r[0]).trim())?rows:null;}
 function pcPasteNewTable(raw,rows=pcPasteGrid(raw)){if(!rows)return false;
  const C=rows[0].length,R=rows.length;if(R>15||C>10){status(`표는 최대 15행 × 10열입니다. 붙여넣을 데이터: ${R}행 × ${C}열`);return false;}
  const even=n=>{const a=Array.from({length:n},()=>Math.round(10000/n)/100);a[n-1]=Math.round((100-a.slice(0,-1).reduce((x,y)=>x+y,0))*100)/100;return a;};

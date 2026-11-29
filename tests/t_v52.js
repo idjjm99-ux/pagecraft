@@ -110,9 +110,10 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     { const cs = await p.evaluate(() => Revival.getCurrentPage().objects.at(-1).table?.cellStyles || null); ok(cs && cs['0:0']?.bold && /ff/i.test(cs['0:0']?.fill || '') && /f00|ff0000|255, 0, 0/i.test(cs['0:1']?.textColor || ''), '새 표: 엑셀 서식 함께', JSON.stringify(cs)); }
     await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
     // 기호 창 열린 채 Ctrl+V → 새 상자 안 만듦
-    await blank(); await p.click('.ribbon [data-action=symbols]'); await p.waitForTimeout(400); await put({ 'text/plain': '팝업 뒤 글자' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(500);
-    ok(await n() === n0 && await p.evaluate(() => !document.querySelector('#symbolPicker').hidden), '기호 창 열린 채 → 새 상자 안 만듦');
-    await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    await blank(); await p.evaluate(() => Revival.makeObject('text')); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300); const nS = await n();
+    await p.click('.ribbon [data-action=symbols]'); await p.waitForTimeout(400); await put({ 'text/plain': '팝업 뒤 글자' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(500);
+    ok(await n() === nS && await p.evaluate(() => !document.querySelector('#symbolPicker').hidden), '기호 창 열린 채 → 새 상자 안 만듦');
+    await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('Delete'); await p.waitForTimeout(300); ok(await n() === n0, '시험용 상자 지움');
     // 앱 개체 복사 우선순위
     const tid = await p.evaluate(() => Revival.getCurrentPage().objects[0]?.id);
     const ids0 = await p.evaluate(() => Revival.getCurrentPage().objects.map(o => o.id));
@@ -157,7 +158,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     // 새 상자 만들자마자 Esc → 기본 글 그대로 남음(버리지 않음), 편집 끝
     { const nb = await p.evaluate(() => Revival.getCurrentPage().objects.length); await p.evaluate(() => Revival.makeObject('text')); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-      ok(await p.evaluate(() => Revival.getCurrentPage().objects.length) === nb + 1 && await p.evaluate(() => !Revival.getState().editing), '새 상자 바로 Esc → 상자 남고 편집 끝'); }
+      ok(await p.evaluate(() => Revival.getCurrentPage().objects.length) === nb + 1 && await p.evaluate(() => !Revival.getState().editing), '새 상자 바로 Esc → 상자 남고 편집 끝'); await p.keyboard.press('Delete'); await p.waitForTimeout(300); }
     // keyCode 229(입력기 처리 중) Esc도 무시
     await p.dblclick(`#stageHost .rv-object[data-object-id="${id}"]`); await p.waitForTimeout(300);
     await p.evaluate(() => { const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }); Object.defineProperty(e, 'keyCode', { get: () => 229 }); document.activeElement.dispatchEvent(e); });
