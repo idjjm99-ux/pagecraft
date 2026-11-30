@@ -30,7 +30,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   ok(t && t.role === 'status' && t.live === 'polite', '토스트 읽기 프로그램용 role=status');
   ok(t && t.pe === 'none', '토스트가 클릭을 가로채지 않음(pointer-events:none)', t && t.pe);
   ok(t && Math.abs(t.cx - t.vcx) < 2 && t.b < t.vb, '토스트 = 편집 칸 아래 가운데', t && JSON.stringify([t.cx, t.vcx, t.b, t.vb]));
-  ok((await p.textContent('#saveStatus')).includes('복사됨'), '상태 칸 글자는 그대로');
+  ok(!(await p.evaluate(() => document.querySelector('#saveStatus').textContent)).includes('복사됨'), '상태 칸 = 저장 상태만(v12.54: 알림은 토스트 한 곳)');
   await p.waitForTimeout(7000); t = await toastOf(); ok(t && !t.on, '토스트 몇 초 뒤 사라짐');
   // 같은 토스트 하나를 다시 씀(쌓이지 않음) · 켜짐/꺼짐 = ok
   await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(600);
@@ -79,11 +79,11 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(!!ids, '잠금 시험: 첫 쪽에 양식 틀과 안에 든 개체');
     if (ids) {
       const el = id => p.locator(`#stageHost [data-object-id="${id}"]`);
-      const drag = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 30, y + 10, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(300); return p.textContent('#saveStatus'); };
+      const drag = async (x, y) => { await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + 30, y + 10, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(300); return p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || '')); };
       const kb = await el(ids.kid).boundingBox(), cx = kb.x + kb.width / 2, cy = kb.y + kb.height / 2;
       let m = await drag(cx, cy); ok(/^배치 잠금: 「.+」 개체가 잠겨 있습니다\. 자물쇠를 풀어야/.test(m), '잠긴 개체 끌기 → 그 개체 이름으로 안내', m);
       t = await toastOf(); ok(t && t.on && t.kind === 'warn', '잠금 안내 토스트 = 주의(!)', t && t.kind);
-      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200); ok(/개체가 잠겨 있습니다/.test(await p.textContent('#saveStatus')), '방향키도 같은 안내');
+      await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200); ok(/개체가 잠겨 있습니다/.test(await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))), '방향키도 같은 안내');
       for (let i = 0; i < 4; i++) { if (JSON.stringify(await p.evaluate(() => Revival.getSelected())).includes(ids.frame)) break; await p.keyboard.down('Alt'); await p.mouse.click(cx, cy); await p.keyboard.up('Alt'); await p.waitForTimeout(300); }
       await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(800);
       const lk = p.locator('#inspector [data-prop="locked"]'); await lk.scrollIntoViewIfNeeded(); await lk.click(); await p.waitForTimeout(400);

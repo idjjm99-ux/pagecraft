@@ -15,7 +15,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
  await p.getByRole('button',{name:'괜찮아요'}).click(); await p.waitForTimeout(400);
  ok(!(await p.locator('.rv-guide').count()),'괜찮아요 한 번에 닫힘');
  ok(await p.locator('.rv-guide-btn.pc-pulse').count()===1,'사용법 단추 깜빡임');
- ok((await p.locator('#saveStatus').textContent()).includes('사용법'),'상태줄 안내');
+ ok((await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))).includes('사용법'),'상태줄 안내');
  await p.waitForTimeout(3500); ok(await p.locator('.rv-guide-btn.pc-pulse').count()===0,'깜빡임 끝남');
  {const r=await pcVer(p,file);ok(r.okSig,'서명 버전 = 파일 이름 v'+r.v,r.sig);}
  // header buttons
@@ -60,7 +60,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
  ok(await p.evaluate(()=>window.__printed)>=1,'인쇄 호출');
  // recovery
  await p.click('.pc-save-toggle'); await p.click('#manualRecoveryBtn'); await p.waitForTimeout(300);
- ok((await p.locator('#saveStatus').textContent()).length>0,'복구 단추 동작', await p.locator('#saveStatus').textContent());
+ ok((await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))).length>0,'복구 단추 동작', await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || '')));
  // title sync
  await p.fill('#projectTitle','분기 보고'); await p.waitForTimeout(100);
  ok(await p.title()==='분기 보고 · 페이지공방','제목 입력 → 탭 제목', await p.title());
