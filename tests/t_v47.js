@@ -38,12 +38,12 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await p.evaluate(() => Revival.makeObject('text')); await p.waitForTimeout(300);
   const tid = (await sel(p))[0];
   ok((await p.evaluate(() => Revival.getState().editing)) === tid, '새 글상자는 바로 글 편집'); await p.keyboard.press('Control+Enter'); await p.waitForTimeout(200);
-  ok(await p.locator('.ribbon [data-action=textAlignCenter]').isEnabled(), '도구줄 맞춤 단추 켜짐(글상자)');
-  await p.click('.ribbon [data-action=textAlignCenter]'); await p.waitForTimeout(200);
+  ok(await p.locator('#quickBar [data-action=textAlignCenter]').isEnabled(), '간편편집바 맞춤 단추 켜짐(글상자)'); // v12.56: 위 서식 줄 없음 → 간편편집바
+  await p.click('#quickBar [data-action=textAlignCenter]'); await p.waitForTimeout(200);
   let o = await objOf(p, tid);
-  ok(o.style.textAlign === 'center', '도구줄 가운데 → 저장값 center', o.style.textAlign);
+  ok(o.style.textAlign === 'center', '가운데 → 저장값 center', o.style.textAlign);
   ok(await p.evaluate(id => getComputedStyle(document.querySelector(`#stageHost [data-object-id="${id}"] .rv-text-content`)).textAlign, tid) === 'center', '화면 글자 가운데');
-  ok(await p.getAttribute('.ribbon [data-action=textAlignCenter]', 'aria-pressed') === 'true' && await p.getAttribute('.ribbon [data-action=textAlignLeft]', 'aria-pressed') === 'false', '눌린 단추 표시');
+  ok(await p.getAttribute('#quickBar [data-action=textAlignCenter]', 'aria-pressed') === 'true' && await p.getAttribute('#quickBar [data-action=textAlignLeft]', 'aria-pressed') === 'false', '눌린 단추 표시');
   ok(await p.locator('#quickBar [data-action=textAlignRight]').isVisible(), '간편편집바 맞춤 단추');
   await p.click('#quickBar [data-action=textAlignRight]'); await p.waitForTimeout(200);
   ok((await objOf(p, tid)).style.textAlign === 'right', '간편편집바 오른쪽');
@@ -66,7 +66,8 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await p.locator(`#stageHost .rv-object[data-object-id="${ts[1]}"]`).click({ force: true, modifiers: ['Shift'] }); await p.waitForTimeout(200);
   const s2 = await sel(p);
   if (s2.length === 2) { const orig = [(await objOf(p, ts[0])).style.textAlign, (await objOf(p, ts[1])).style.textAlign];
-    await p.click('.ribbon [data-action=textAlignRight]'); await p.waitForTimeout(200);
+    if (!await p.locator('#quickBar [data-action=textAlignRight]').isVisible()) { await p.click('#quickBar .rv-qb-more'); await p.waitForTimeout(300); } // v12.56: 여러 개 바 ⋯ 안
+    await p.click('#quickBar [data-action=textAlignRight]'); await p.waitForTimeout(200);
     ok((await objOf(p, ts[0])).style.textAlign === 'right' && (await objOf(p, ts[1])).style.textAlign === 'right', '여러 개 한꺼번에 오른쪽', JSON.stringify(orig));
     ok((await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))).includes('2개'), '상태줄 2개', await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || '')));
     await p.keyboard.press('Control+z'); await p.waitForTimeout(200);
@@ -87,7 +88,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   o = await objOf(p, tid2); ok(o.style.textAlign === 'right' && o.text.includes('추가'), '편집 마친 뒤 맞춤·글 모두 저장', o.style.textAlign + ' ' + JSON.stringify(o.text).slice(0, 40));
   // 선 선택 시 맞춤 단추 꺼짐
   await p.evaluate(() => Revival.makeObject('line')); await p.waitForTimeout(300);
-  ok(await p.locator('.ribbon [data-action=textAlignCenter]').isDisabled(), '선 선택 → 맞춤 단추 꺼짐');
+  ok(await p.locator('#quickBar [data-action=textAlignCenter]').count() === 0, '선 선택 → 맞춤 단추 없음');
   const lid = (await sel(p))[0];
 
   // ───── 4) 선 화살표 ─────
@@ -255,7 +256,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   ok(JSON.stringify(projAfter) === JSON.stringify(projBefore), '저장본: 맞춤·화살표·그림 그대로');
   const md = await r.p.evaluate(() => Revival.mediaDiagnostics());
   ok(md.missing.length === 0, '저장본: 그림 빠진 것 없음', JSON.stringify(md));
-  ok(await r.p.locator('.ribbon .pc-align-group').count() === 1 && await r.p.locator('#pageList').count() === 1, '저장본: 단추 중복 없음');
+  ok(await r.p.locator('.ribbon [data-action=pageLockMenu]').count() === 1 && await r.p.locator('#fontFamily').count() === 1 && await r.p.locator('#pageList').count() === 1, '저장본: 단추 중복 없음'); // v12.56: 위 서식 줄 없음 → 배치 잠금·글꼴 칸으로 셈
   ok(r.p.errs.length === 0, '저장본 오류 없음', JSON.stringify(r.p.errs));
   await r.b.close();
   // 도구줄 줄 수(편집 화면 높이)

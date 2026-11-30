@@ -172,7 +172,8 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.locator('#pageList .page-row').first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); }
   // ── 20) 팝업 오른쪽 위 ✕ ──
   { await p.keyboard.press('Escape'); await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(300);
-    for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '.ribbon [data-action=symbols]', '#symbolPicker'], ['글씨색', '.ribbon .color-label', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {
+    for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '#quickBar [data-action=symbols]', '#symbolPicker'], ['글씨색', '#quickBar .rv-quick-caption-color', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {
+      if (open.startsWith('#quickBar') && !await p.locator(open).isVisible()) { await p.click('#quickBar .rv-qb-more'); await p.waitForTimeout(300); } // v12.56: 위 서식 줄 없음 → 간편편집바(⋯)
       await p.click(open); await p.waitForTimeout(600);
       const g = await p.evaluate(id => { const el = document.querySelector(id), x = el?.querySelector(':scope>.pc-x'); if (!el || !x) return null; const a = el.getBoundingClientRect(), b = x.getBoundingClientRect(); return { dr: Math.round(a.right - b.right), dt: Math.round(b.top - a.top) }; }, id);
       ok(g && g.dr <= 14 && g.dt <= 14, n + ': 오른쪽 위 ✕', JSON.stringify(g));
@@ -194,8 +195,10 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     const c = await p.evaluate(() => { const bs = [...document.querySelectorAll('#templateCategories [data-category]')]; const n = b => +(b.querySelector('.pc-cat-n')?.textContent || (b.textContent.match(/(\d+)종$/) || [])[1] || 0); const all = n(bs[0]); const sum = bs.slice(1).reduce((a, b) => a + n(b), 0); const ids = new Set([...document.querySelectorAll('#templateGrid [data-template-id]')].map(e => e.dataset.templateId)).size; return { all, sum, ids, first: bs[0].textContent }; });
     ok(c.all >= 50 && c.all === c.sum && c.all === c.ids, '양식 창 [전체 N] = 분류 합 = 보이는 양식 수', JSON.stringify(c));
     await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+    { const tid = await p.evaluate(() => Revival.getCurrentPage().objects.find(o => o.kind === 'text').id); await p.evaluate(id => Revival.selectOne(id), tid); await p.waitForTimeout(300); // v12.56: 글꼴 칸 = 간편편집바 ⋯ 안
+      if (!await p.locator('#quickBar #fontFamily').isVisible()) { await p.click('#quickBar .rv-qb-more'); await p.waitForTimeout(300); } }
     const w = await p.evaluate(() => ['fontFamily'].map(id => { const s = document.getElementById(id), cs = getComputedStyle(s), cx = document.createElement('canvas').getContext('2d'); cx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily; return { w: s.clientWidth, need: Math.ceil(cx.measureText('프리텐다드 · 발표 표준').width) + 30 }; })[0]);
-    ok(w.w >= w.need, '위 도구줄 글꼴 칸: 기본 글꼴 이름이 다 보임', JSON.stringify(w));
+    ok(w.w >= w.need, '간편편집바 글꼴 칸: 기본 글꼴 이름이 다 보임', JSON.stringify(w));
     await p.evaluate(() => { const s = document.getElementById('fontFamily'); s.disabled = false; s.selectedIndex = [...s.options].findIndex(o => /나눔스퀘어라운드/.test(o.text)); });
     await p.hover('#fontFamily'); await p.waitForTimeout(800);
     const tt = await p.evaluate(() => document.querySelector('.pc-tip.is-in')?.textContent || '');
