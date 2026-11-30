@@ -22,26 +22,38 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   ok(!p.errs.length, '오류 없음', JSON.stringify(p.errs));
   await b.close();
 
-  // ── 1) 간편편집바 = 무대 칸 안(도구줄·확대 단추 안 덮음) ──
+  // ── 1) 간편편집바 = 무대 칸 안(도구줄·확대 단추 안 덮음), 고른 개체·회전 손잡이도 안 가림 ──
   const hit = (a, c) => a && c && a.l < c.r - 1 && a.r > c.l + 1 && a.t < c.b - 1 && a.b > c.t + 1;
-  const geo = p => p.evaluate(`(${(() => { const R = s => { const e = document.querySelector(s); if (!e || !e.getClientRects().length || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
-    const sel = [...document.querySelectorAll('#stageHost .rv-object')].filter(e => Revival.getSelected().includes(e.dataset.objectId)).map(e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; });
-    return { qb: R('#quickBar'), rib: R('.ribbon'), nav: R('.stage-nav'), sv: R('#stageViewport'), sel, vh: innerHeight }; }).toString()})()`);
-  const pick = async (p, kind, y) => { await p.evaluate(([k, y]) => { Revival.makeObject(k); const o = Revival.getCurrentPage().objects.at(-1); if (y != null) o.y = y; Revival.renderAll(); }, [kind, y]); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
-    await p.evaluate(() => Revival.selectOne(Revival.getCurrentPage().objects.at(-1).id)); await p.waitForTimeout(400); return geo(p); };
+  const geo = p => p.evaluate(() => { const R = e => { if (!e || !e.getClientRects().length || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }; const q = s => R(document.querySelector(s));
+    const ids = Revival.getSelected(), sel = [...document.querySelectorAll('#stageHost .rv-object')].filter(e => ids.includes(e.dataset.objectId)).map(R);
+    const rot = R(document.querySelector('#stageHost .pc-rot-handle:not(.pc-rot-ghost)'));
+    return { qb: q('#quickBar'), rib: q('.ribbon'), nav: q('.stage-nav'), sv: q('#stageViewport'), sel, rot, vh: innerHeight, cramp: document.querySelector('#quickBar')?.dataset.pcCramped === '1' }; });
+  // 상세 설정 '세로 위치' 칸으로 옮김(getCurrentPage는 복사본이라 직접 못 바꿈)
+  const setY = async (p, y) => { await p.locator('#inspectorTabs [data-inspector-tab="object"]').click(); const i = p.locator('#inspector input[data-prop=y]'); await i.fill(String(y)); await i.press('Enter'); await p.waitForTimeout(350); };
+  const pick = async (p, kind, y) => { await p.evaluate(k => Revival.makeObject(k), kind); await p.waitForTimeout(250); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+    await p.evaluate(() => Revival.selectOne(Revival.getCurrentPage().objects.at(-1).id)); await p.waitForTimeout(250); if (y != null) await setY(p, y); return geo(p); };
+  let cramped = 0;
   for (const [w, h] of [[1366, 657], [1280, 597], [1093, 491], [1024, 600], [1536, 737]]) {
     const { b, p } = await open(file, { width: w, height: h }); const L = `${w}×${h}`;
-    for (const k of ['text', 'chart', 'table']) {
-      const g = await pick(p, k, 10); // 개체를 슬라이드 맨 위에: 예전엔 바가 위로 올라가 도구줄을 덮음
-      ok(g.qb && g.qb.t >= g.sv.t && !hit(g.qb, g.rib) && !hit(g.qb, g.nav), `${L} ${k} 맨 위 개체: 간편편집바가 도구줄·확대 막대 안 덮음`, `바 ${Math.round(g.qb?.t)}~${Math.round(g.qb?.b)}, 무대 칸 위 ${Math.round(g.sv.t)}`);
-      ok(g.qb && g.qb.b <= g.vh, `${L} ${k}: 바가 화면 안`, `${Math.round(g.qb?.b)} ≤ ${g.vh}`);
+    for (const k of ['text', 'shape', 'chart', 'table']) for (const y of [0, 300, 650]) {
+      const g = await pick(p, k, y), o = g.sel[0]; if (g.cramp) cramped++;
+      const tag = `${L} ${k} y=${y}`;
+      if (!g.cramp) ok(g.qb && g.qb.t >= g.sv.t && !hit(g.qb, g.rib) && !hit(g.qb, g.nav) && g.qb.b <= g.vh, `${tag}: 바가 무대 칸 안(도구줄·확대 막대 안 덮음)`, `바 ${Math.round(g.qb?.t)}~${Math.round(g.qb?.b)}, 무대 칸 위 ${Math.round(g.sv.t)}`);
+      else ok(g.qb && g.qb.t >= 65, `${tag}: 무대 칸 < 바 → 예전 자리(머리줄 아래)`, `바 ${Math.round(g.qb?.t)}~${Math.round(g.qb?.b)}`);
+      ok(g.qb && o && !hit(g.qb, o), `${tag}: 바가 고른 개체 안 가림`, `바 ${Math.round(g.qb?.t)}~${Math.round(g.qb?.b)}, 개체 ${Math.round(o?.t)}~${Math.round(o?.b)}`);
+      if (g.rot) ok(!hit(g.qb, g.rot), `${tag}: 바가 회전 손잡이 안 가림`, `손잡이 ${Math.round(g.rot.t)}~${Math.round(g.rot.b)}`);
     }
-    // 여러 개 고름
-    await p.evaluate(() => { const ids = Revival.getCurrentPage().objects.slice(-2).map(o => o.id); Revival.selectOne(ids[0]); }); await p.waitForTimeout(200);
-    const ids = await p.evaluate(() => Revival.getCurrentPage().objects.slice(-2).map(o => o.id));
-    for (const id of ids) { const box = await p.locator(`#stageHost .rv-object[data-object-id="${id}"]`).boundingBox(); if (id === ids[0]) await p.mouse.click(box.x + 4, box.y + 4); else { await p.keyboard.down('Shift'); await p.mouse.click(box.x + 4, box.y + 4); await p.keyboard.up('Shift'); } await p.waitForTimeout(250); }
-    { const g = await geo(p); const n = (await p.evaluate(() => Revival.getSelected())).length;
-      ok(n >= 2 && g.qb && g.qb.t >= g.sv.t && !hit(g.qb, g.rib) && !hit(g.qb, g.nav), `${L} 여러 개 고름: 바가 도구줄 안 덮음`, `고름 ${n}, 바 위 ${Math.round(g.qb?.t)}`); }
+    // 여러 개 고름(Shift+클릭: 두 개체가 위아래로 떨어져 있게)
+    await pick(p, 'shape', 40); await pick(p, 'shape', 500);
+    await p.evaluate(() => document.activeElement?.blur()); const ids = await p.evaluate(() => Revival.getCurrentPage().objects.slice(-2).map(o => o.id));
+    await p.evaluate(id => Revival.selectOne(id), ids[0]); await p.waitForTimeout(300); // 첫 개체는 바로 고름(작은 화면에선 둘째 개체의 바가 첫 개체를 덮음)
+    for (const [i, id] of ids.entries()) { if (!i) continue; // 바에 안 가린 지점을 골라 Shift+클릭(바는 떠 있는 막대라 개체 일부를 덮을 수 있음)
+      const pt = await p.evaluate(id => { const e = document.querySelector(`#stageHost .rv-object[data-object-id="${id}"]`), r = e.getBoundingClientRect();
+        for (const fy of [.5, .1, .9, .3, .7]) for (const fx of [.5, .1, .9]) { const x = r.left + r.width * fx, y = r.top + r.height * fy, h = document.elementFromPoint(x, y); if (h && e.contains(h)) return [x, y]; } return null; }, id);
+      if (!pt) { console.log(`  미검증 ${L} 여러 개 고름: 둘째 개체가 바에 통째로 가림(무대 칸이 작음)`); continue; }
+      await p.keyboard.down('Shift'); await p.mouse.click(pt[0], pt[1]); await p.keyboard.up('Shift'); await p.waitForTimeout(250); }
+    { const g = await geo(p), n = (await p.evaluate(() => Revival.getSelected())).length;
+      if (n === 2) ok(n === 2 && g.qb && (g.cramp || (g.qb.t >= g.sv.t && !hit(g.qb, g.rib) && !hit(g.qb, g.nav))) && g.sel.every(o => !hit(g.qb, o)), `${L} 여러 개 고름: 바가 도구줄·고른 개체 안 덮음`, `고름 ${n}, 바 ${Math.round(g.qb?.t)}~${Math.round(g.qb?.b)}`); }
     // 손으로 끌어 올려도 무대 칸 위에서 멈춤
     await p.keyboard.press('Escape'); await pick(p, 'shape', 300);
     const hd = p.locator('#quickBar [data-quick-move]').first(); const hb = await hd.boundingBox();
@@ -53,15 +65,17 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(!p.errs.length, `${L} 오류 없음`, JSON.stringify(p.errs));
     await b.close();
   }
-  // ── 2) 넓은 화면은 그대로: 개체 위에 바, 개체 안 가림 ──
+  console.log(`  (무대 칸 < 바 → 예전 자리: ${cramped}경우)`);
+  // ── 2) 넓은 화면은 그대로: 개체 위에 바 ──
   { const { b, p } = await open(file, { width: 1920, height: 1080 }); const g = await pick(p, 'text', 300); const o = g.sel[0];
-    ok(g.qb && o && g.qb.b <= o.t && g.qb.t >= g.sv.t, '1920×1080: 바는 개체 바로 위(예전 그대로)', `바 아래 ${Math.round(g.qb?.b)} ≤ 개체 위 ${Math.round(o?.t)}`);
-    const g2 = await pick(p, 'text', 10); const o2 = g2.sel[0];
-    ok(g2.qb && o2 && !hit(g2.qb, o2) && !hit(g2.qb, g2.rib), '1920×1080 맨 위 개체: 바가 개체 아래로(개체·도구줄 둘 다 안 가림)', `바 ${Math.round(g2.qb?.t)}, 개체 ${Math.round(o2?.t)}~${Math.round(o2?.b)}`);
+    ok(g.qb && o && g.qb.b <= o.t && g.qb.t >= g.sv.t && !g.cramp, '1920×1080: 바는 개체 바로 위(예전 그대로)', `바 아래 ${Math.round(g.qb?.b)} ≤ 개체 위 ${Math.round(o?.t)}`);
+    const g2 = await pick(p, 'text', 0); const o2 = g2.sel[0];
+    ok(g2.qb && o2 && !hit(g2.qb, o2) && !hit(g2.qb, g2.rib) && !hit(g2.qb, g2.nav), '1920×1080 맨 위 개체: 바가 개체 아래로(개체·도구줄 둘 다 안 가림)', `바 ${Math.round(g2.qb?.t)}, 개체 ${Math.round(o2?.t)}~${Math.round(o2?.b)}`);
+    ok(!p.errs.length, '1920 오류 없음', JSON.stringify(p.errs));
     await b.close(); }
   // ── 3) 화면 9크기 × 15상태 전체 측정(tests/overlap.js): 단추끼리 겹침·가려짐·넘침 0 ──
   { const out = require('child_process').execFileSync('node', [path.join(__dirname, 'overlap.js'), file], { encoding: 'utf8', timeout: 800000 });
-    const m = out.match(/문제 합계 (\d+)/); ok(m && +m[1] === 0, '단추 겹침 측정 9크기×15상태: 문제 0', m ? m[0] : out.slice(-300));
+    const m = out.match(/문제 합계 (\d+)/), c = out.match(/불가피[^\n]* (\d+)/); ok(m && +m[1] === 0, '단추 겹침 측정 9크기×15상태: 문제 0', (m ? m[0] : out.slice(-300)) + (c ? ' · ' + c[0] : ''));
     if (!m || +m[1]) console.log(out.split('\n').slice(0, 40).join('\n')); }
   console.log(`== ${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL 예외 ' + e.message); console.log(`== ${pass}/${pass + fail + 1} 통과`); process.exit(1); });

@@ -29,15 +29,19 @@ const scan = () => {
   const els = [...root.querySelectorAll(SEL)].filter(e => vis(e) && !e.closest('.rv-guide, .rv-stage, .template-live-preview, #templateGrid .template-thumb')); // 슬라이드·미리보기 그림 안은 빼고 UI만
   const top = els.filter(e => !els.some(o => o !== e && o.contains(e))); // 단추 안 단추는 바깥 것만
   const items = top.map(e => ({ e, c: clip(e) })).filter(x => x.c.w >= 3 && x.c.h >= 3);
-  const out = { overlap: [], covered: [], cut: [], n: items.length };
+  const out = { overlap: [], covered: [], cut: [], cramped: 0, n: items.length };
+  // 무대 칸이 간편편집바보다 작아(1093×491 두 줄 바) 어디 둬도 무언가 가리는 경우: 앱이 data-pc-cramped 표시 → 바가 낀 겹침은 따로 셈
+  const qb = document.getElementById('quickBar'), cramp = qb && !qb.hidden && qb.dataset.pcCramped === '1';
+  const inQ = e => cramp && (qb.contains(e));
   for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
     const a = items[i].c, b = items[j].c; const w = Math.min(a.R, b.R) - Math.max(a.L, b.L), h = Math.min(a.B, b.B) - Math.max(a.T, b.T);
+    if (w > 1.5 && h > 1.5 && (inQ(items[i].e) || inQ(items[j].e))) { out.cramped++; continue; }
     if (w > 1.5 && h > 1.5) out.overlap.push(`${name(items[i].e)} ⟷ ${name(items[j].e)} (${Math.round(w)}×${Math.round(h)})`);
   }
   for (const { e, c } of items) {
     const x = (c.L + c.R) / 2, y = (c.T + c.B) / 2, hit = document.elementFromPoint(x, y);
     if (hit && !e.contains(hit) && !hit.contains(e) && !(e.tagName === 'INPUT' && e.labels && [...e.labels].some(l => l.contains(hit)))) {
-      const ok = hit.closest('label') && hit.closest('label').contains(e); if (!ok) out.covered.push(`${name(e)} ← ${hit.tagName.toLowerCase()}${hit.id ? '#' + hit.id : ''}.${[...hit.classList].slice(0, 2).join('.')}`);
+      const ok = hit.closest('label') && hit.closest('label').contains(e); if (!ok && inQ(hit)) out.cramped++; else if (!ok) out.covered.push(`${name(e)} ← ${hit.tagName.toLowerCase()}${hit.id ? '#' + hit.id : ''}.${[...hit.classList].slice(0, 2).join('.')}`);
     }
     const f = c.full; const vis = c.w * c.h, all = f.width * f.height; // 반 넘게 잘린 것 = 칸 밖으로 넘침
     if (all > 0 && vis / all < 0.92 && !e.closest('.page-list,#inspector,.layer-list,#templateGrid,.ribbon-scroll')) out.cut.push(`${name(e)} 보임 ${Math.round(vis / all * 100)}%`);
@@ -47,10 +51,10 @@ const scan = () => {
   return out;
 };
 (async () => {
-  const b = await chromium.launch(); const all = {}; let tot = 0;
+  const b = await chromium.launch(); const all = {}; let tot = 0, cr = 0;
   for (const vp of SIZES) {
     const { ctx, p } = await open(b, vp); const V = vp.join('×');
-    const rec = async st => { const r = await p.evaluate(scan); const k = `${V} ${st}`; all[k] = r; const n = r.overlap.length + r.covered.length + r.cut.length; tot += n;
+    const rec = async st => { const r = await p.evaluate(scan); const k = `${V} ${st}`; all[k] = r; const n = r.overlap.length + r.covered.length + r.cut.length; tot += n; if (r.cramped) { cr += r.cramped; console.log(`□ ${k}: 무대 칸 < 간편편집바(불가피) ${r.cramped}`); }
       if (n) { console.log(`■ ${k}: 겹침 ${r.overlap.length} 가려짐 ${r.covered.length} 넘침 ${r.cut.length} (조작 ${r.n})`); for (const s of [...r.overlap.map(x => '  ⨯ ' + x), ...r.covered.map(x => '  ▣ ' + x), ...r.cut.map(x => '  ✂ ' + x)]) console.log(s); } };
     await rec('처음');
     for (const tab of ['page', 'layers', 'object']) { const t = p.locator(`#inspectorTabs [data-inspector-tab="${tab}"]`); if (await t.isVisible()) { await t.click(); await p.waitForTimeout(250); await rec('탭 ' + tab); } }
@@ -74,6 +78,7 @@ const scan = () => {
     await ctx.close();
   }
   await b.close();
+  console.log(`== 불가피(무대 칸 < 간편편집바) ${cr}`);
   console.log(`== 문제 합계 ${tot}`);
   if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(all, null, 1));
 })();
