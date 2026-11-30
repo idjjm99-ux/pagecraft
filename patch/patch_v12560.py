@@ -133,14 +133,44 @@ R("""#app .ribbon .ribbon-format select#fontFamily{width:172px}
 
 # ── 6) 사용법 안내 ──
 R("""{target:'#fontFamily',extra:['.ribbon [data-action=bold]','.ribbon [data-action=underline]',()=>gLabel('A')||gLabel('글씨색')],title:'글씨',body:'글자를 <b>두 번 클릭</b>해 고칩니다.<br>이 줄에서 <b>글꼴·굵게·밑줄·글씨색</b>을 바꿉니다.',ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 페이지 설정 › ＋ 내 글꼴'},""",
-  """{target:'#stageViewport',title:'글씨',body:'글자를 <b>두 번 클릭</b>해 고칩니다.<br>개체를 고르면 바로 위에 <b>간편편집바</b>가 뜹니다: 크기·굵게·밑줄·맞춤·글씨색·배경·잠금<br>글꼴·그라데이션·기호는 바 끝 <b>⋯ 더보기</b>',ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 페이지 설정 › ＋ 내 글꼴'},""")
+  """{target:'#quickBar .quick-payload',extra:['#quickBar [data-quick-move]'],demo:'text',tryLabel:'⋯ 더보기 눌러 보기',title:'글씨',body:'개체를 고르면 바로 위에 <b>간편편집바</b>가 뜹니다. 지금 글상자 하나를 골라 두었어요.<br>크기·굵게·밑줄·맞춤·글씨색·배경·잠금은 바로, 글꼴·그라데이션·기호는 <b>⋯ 더보기</b> 안.',ex:'글 고치기 = 두 번 클릭 · 글자 맞춤 Ctrl+L·E·R'},""")
 R("""{target:'#rvGradientButton',title:'그라데이션',body:'두 색이 자연스럽게 이어지는 색을 칠합니다.<br>개체나 페이지를 고른 뒤 누르세요.',ex:'예) 제목 띠: 남색 → 보라'},""",
-  """{target:'#pcFind',title:'설정 찾기',body:'기능 이름을 치면 <b>그 자리로 바로</b> 데려갑니다.<br>어디 있는지 모를 때 먼저 여기서 찾으세요.',ex:'예) 투명 · 글꼴 · 그라데이션 · 풀기'},""")
+  """{target:'#pcFind',extra:['#pcFindList'],demo:'find',tryLabel:"'투명' 쳐 보기",title:'설정 찾기',body:'기능 이름을 치면 <b>그 자리로 바로</b> 데려갑니다.<br>어디 있는지 모를 때 먼저 여기서 찾으세요.',ex:'예) 투명 · 글꼴 · 그라데이션 · 풀기'},""")
 R("""{target:()=>gLabel('페이지 배경'),extra:[()=>gLabel('개체 배경')],title:'배경색',body:'<b>페이지 배경</b>은 바탕 전체, <b>개체 배경</b>은 고른 도형 안쪽 색입니다.',ex:'예) 강조할 상자만 연한 노랑'},""",
   """{target:()=>gLabel('페이지 배경'),title:'배경색',body:'<b>페이지 배경</b>은 여기서 바탕 전체를 칠합니다.<br>도형 안쪽 색은 개체를 고르면 뜨는 간편편집바 <b>개체 배경</b>.',ex:'예) 강조할 상자만 연한 노랑 · 배경 투명도는 상세 설정'},""")
 R("""{target:'.ribbon [data-action=swapLayout]',title:'좌우 교환',body:'그림과 글의 자리를 <b>좌우로 맞바꿉니다.</b>',ex:'예) 왼쪽 사진 → 오른쪽으로'},""",
   """{target:'#inspectorTabs [data-inspector-tab=page]',title:'좌우 교환',body:'<b>페이지 설정</b> 탭에서 그림과 글의 자리를 <b>좌우로 맞바꿉니다.</b>',ex:'예) 왼쪽 사진 → 오른쪽으로'},""")
 R("""<br>막히면 <b>까닭</b>과 <b>풀기 단추</b>가 알림으로 뜹니다.',""", """<br>잠긴 개체를 <b>끌면</b> 그때 <b>풀기 단추</b>가 알림으로 뜹니다.',""")
+R("""{target:'.ribbon [data-action=pageLockMenu]',title:'배치 잠금',body:'잠그면 실수로 끌어도 <b>움직이지 않습니다.</b><br>누르면 <b>모두 풀기 · 모두 잠그기</b> · 숫자 = 잠긴 개수<br>잠긴 개체를 <b>끌면</b> 그때 <b>풀기 단추</b>가 알림으로 뜹니다.',""",
+  """{target:'#quickBar [data-action=locked]',demo:'lock',tryLabel:'한꺼번에 풀기 창',title:'배치 잠금',body:'잠긴 개체를 골라 두었어요. <b>빨간 자물쇠</b> = 잠김, 누르면 이것만 풀림.<br>잠긴 개체를 <b>끌면</b> 그때 <b>풀기 단추</b>가 알림으로 뜹니다.<br>한꺼번에는 위 <b>배치 잠금</b>(숫자 = 잠긴 개수).',""")
+# 실제 동작으로 보여 주기: 단계에 들어가면 화면 상태만 바꾸고(고르기·⋯ 펼치기·찾기 입력), 넘기거나 닫으면 원래대로. 문서 내용은 안 바뀜
+R("function guideRect(step){if(!step)return null;const els=[step.target,...(step.extra||[])].map(gq)",
+  "function guideRect(step){if(!step)return null;const els=(PC_GD?.target&&step===GUIDE_STEPS[guideStep]?PC_GD.target:[step.target,...(step.extra||[])]).map(gq)")
+R("guideMode='tour';guideStep=i;const s=GUIDE_STEPS[i],last=i===GUIDE_STEPS.length-1;",
+  "guideMode='tour';guideStep=i;const s=GUIDE_STEPS[i],last=i===GUIDE_STEPS.length-1;pcGuideDemo(s);")
+R("""<button type="button" class="rv-guide-next" data-guide="next">${last?'시작하기':'다음'}</button></div>`);}""",
+  """${s.tryLabel?`<button type="button" class="pc-guide-try" data-guide="try">▶ ${s.tryLabel}</button>`:''}<button type="button" class="rv-guide-next" data-guide="next">${last?'시작하기':'다음'}</button></div>`);}""")
+R("else if(a==='prev')guideGo(guideStep-1);else guideGo(guideStep+1);", "else if(a==='prev')guideGo(guideStep-1);else if(a==='try')pcGuideTry(b);else guideGo(guideStep+1);")
+R("function closeGuide(done=true){document.querySelector('.rv-guide')?.remove();", "function closeGuide(done=true){pcGuideUndo();document.querySelector('.rv-guide')?.remove();")
+R("function guideOpen(){", """let PC_GD=null; /*pc-v12560 사용법: 실제 동작으로 보여 주기*/
+function pcGuideUndo(){const d=PC_GD;PC_GD=null;if(!d)return;try{
+ if(d.pop)pcLockClose();
+ if(d.find){const i=$('#pcFindInput'),l=$('#pcFindList');if(i)i.value='';if(l){l.hidden=true;l.innerHTML='';}}
+ if(st.qbMore!==d.qb){st.qbMore=d.qb;pxStore.set('pc-qb-more',d.qb?'1':'0');}
+ if(d.picked)setSelection(d.sel);else updateQuickBar();}catch(e){}}
+function pcGuideDemo(s){pcGuideUndo();if(!s?.demo)return;const d=PC_GD={sel:[...st.selected],qb:st.qbMore};
+ const txt=current().objects.filter(o=>o.kind==='text'&&!o.hidden&&!o.unplaced);
+ const o=s.demo==='text'?(txt.find(o=>!o.locked)||txt[0]):s.demo==='lock'?(txt.find(o=>o.locked)||current().objects.find(o=>o.locked&&!o.hidden&&!o.unplaced)):null;
+ if(o){if(st.qbMore){st.qbMore=false;}d.picked=1;setSelection([o.id]);}if(s.demo==='find')d.find=1;
+ setTimeout(guidePlace,150);}
+function pcGuideTry(btn){const s=GUIDE_STEPS[guideStep];if(!s?.demo)return;
+ if(s.demo==='text'){const m=$('#quickBar [data-qb-more]');if(m)m.click();setTimeout(()=>{guidePlace();if(btn)btn.textContent=st.qbMore?'▶ 간단히 보기':'▶ ⋯ 더보기 눌러 보기';},280);}
+ else if(s.demo==='lock'){const r=$('.ribbon [data-action=pageLockMenu]');if(!r)return;pcLockOpen(r);PC_GD.pop=1;PC_GD.target=['#pcLockPop .pc-lock-head','#pcLockPop .pc-lock-tip','.ribbon [data-action=pageLockMenu]'];setTimeout(guidePlace,60);if(btn)btn.disabled=true;}
+ else if(s.demo==='find'){const i=$('#pcFindInput');if(!i)return;const w='투명';let k=0;const tick=()=>{if(!guideOpen())return;i.value=w.slice(0,++k);i.dispatchEvent(new Event('input',{bubbles:true}));if(k<w.length)setTimeout(tick,300);else setTimeout(guidePlace,120);};tick();}}
+function guideOpen(){""")
+R(""".rv-guide-actions .rv-guide-next{width:136px;flex:none;justify-content:center}""",
+  """.rv-guide-actions .rv-guide-next{width:136px;flex:none;justify-content:center}
+.rv-guide-actions button{white-space:nowrap}.rv-guide-actions .pc-guide-try{flex:none;margin:0 8px 0 auto;background:#EFF6FF;border-color:#93C5FD;color:#1D4ED8}/* v12.56 사용법 '▶ 해 보기' */""")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.55.0 · 단추 겹침 정리';", "const BUILD_VERSION='PageCraft v12.56.0 · 한 기능 한 자리';")

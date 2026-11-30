@@ -163,5 +163,28 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(titles.length === 14 && titles.includes('설정 찾기') && !titles.includes('그라데이션'), '사용법 14단계(그라데이션 → 설정 찾기)', titles.join('/'));
     ok(spots.every(Boolean), '모든 단계가 실제 단추를 짚음', titles.filter((_, i) => !spots[i]).join(','));
     ok(!er.length, '사용법 오류 없음', JSON.stringify(er)); await bb.close(); }
+  // ── 7-2) 사용법 '▶ 해 보기': 실제 화면 동작, 넘기거나 닫으면 원래대로(문서 안 바뀜) ──
+  { const bb = await chromium.launch(); const pg = await bb.newPage({ viewport: { width: 1366, height: 768 } }); const er = []; pg.on('pageerror', e => er.push(e.message));
+    await pg.goto('file://' + file); await pg.waitForTimeout(3000); const proj0 = await pg.evaluate(() => JSON.stringify(Revival.getProject()));
+    await pg.click('.rv-guide [data-guide=start]'); await pg.waitForTimeout(300); await pg.keyboard.press('Enter'); await pg.waitForTimeout(600);
+    const spotOn = () => pg.evaluate(() => { const s = document.querySelector('.rv-guide-spot'), q = document.querySelector('#quickBar .quick-payload'); if (!s || s.classList.contains('pc-nospot') || !q) return false; const a = s.getBoundingClientRect(), b = q.getBoundingClientRect(); return a.left <= b.left + 1 && a.right >= b.right - 1 && a.top <= b.top + 1 && a.bottom >= b.bottom - 1; });
+    ok(await pg.evaluate(() => Revival.getSelected().length === 1 && !document.getElementById('quickBar').hidden) && await spotOn(), '2 글씨: 글상자 하나 골라 간편편집바를 실제로 띄우고 짚음');
+    await pg.click('.rv-guide [data-guide=try]'); await pg.waitForTimeout(600);
+    ok(await pg.evaluate(() => document.getElementById('quickBar').classList.contains('rv-qb-expanded') && !!document.querySelector('#quickBar #fontFamily')?.getClientRects().length) && await spotOn(), "2 [▶ ⋯ 더보기] → 바가 실제로 펼쳐짐(글꼴 칸 보임)·하이라이트 따라감");
+    ok(/간단히/.test(await pg.locator('.rv-guide .pc-guide-try').textContent()), '해 보기 단추 글자 = 간단히 보기');
+    await pg.keyboard.press('Enter'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => Revival.getSelected().length === 0 && document.getElementById('quickBar').hidden && localStorage.getItem('pc-qb-more') !== '1'), '다음 단계 → 고름·펼침 원래대로');
+    await pg.click('.rv-guide [data-guide=try]'); await pg.waitForTimeout(1200);
+    const fl = await pg.evaluate(() => ({ v: document.getElementById('pcFindInput').value, l: [...document.querySelectorAll('#pcFindList [data-pc-find]')].map(b => b.textContent.trim()).join('/') }));
+    ok(fl.v === '투명' && /배경 투명도/.test(fl.l), "3 [▶ '투명' 쳐 보기] → 찾기 칸에 입력돼 결과 뜸", JSON.stringify(fl));
+    for (let i = 0; i < 5; i++) { await pg.keyboard.press('Enter'); await pg.waitForTimeout(350); }
+    ok(await pg.evaluate(() => document.getElementById('pcFindInput').value === '' && document.querySelector('.rv-guide-card h3').textContent === '배치 잠금'), '3 넘기면 찾기 칸 비움');
+    ok(await pg.evaluate(() => { const id = Revival.getSelected()[0]; return !!id && Revival.getCurrentPage().objects.find(o => o.id === id)?.locked && document.querySelector('#quickBar [data-action=locked]')?.dataset.lockState === 'locked'; }), '8 배치 잠금: 잠긴 개체 골라 빨간 자물쇠 보여 줌');
+    await pg.click('.rv-guide [data-guide=try]'); await pg.waitForTimeout(500);
+    ok(await pg.evaluate(() => !!document.getElementById('pcLockPop') && !document.querySelector('.rv-guide-spot').classList.contains('pc-nospot')), '8 [▶ 한꺼번에 풀기 창] → 배치 잠금 창 실제로 열고 짚음');
+    await pg.click('.rv-guide [data-guide=skip]'); await pg.waitForTimeout(400);
+    ok(await pg.evaluate(() => !document.getElementById('pcLockPop') && Revival.getSelected().length === 0), '닫으면 창·고름 원래대로');
+    ok(await pg.evaluate(() => JSON.stringify(Revival.getProject())) === proj0, '사용법 해 보기 뒤 문서 내용 그대로');
+    ok(!er.length, '해 보기 오류 없음', JSON.stringify(er)); await bb.close(); }
   console.log(`== ${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL 예외 ' + e.message); console.log(`== ${pass}/${pass + fail + 1} 통과`); process.exit(1); });
