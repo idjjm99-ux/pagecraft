@@ -75,7 +75,8 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     const z = () => p.evaluate(() => parseInt(document.querySelector('.zoom-ui').innerText.match(/(\d+)%/)[1]));
     let prev = await z(), up = false; for (let i = 0; i < 8; i++) { await p.click('[data-action=zoomOut]'); await p.waitForTimeout(120); const c = await z(); if (c > prev) up = true; prev = c; }
     ok(!up && prev === 15, '축소 단추 하한 15%, 누를수록 커지지 않음', prev + '%');
-    await p.click('[data-action=zoomFit]'); await p.waitForTimeout(300); ok(await z() < 28, '[맞춤]은 28% 아래로도 맞춤', (await z()) + '%');
+    await p.setViewportSize({ width: 1093, height: 440 }); await p.waitForTimeout(400); // v12.56: 위 서식 줄이 빠져 1093×491 무대가 커짐(맞춤 28 → 29%) → 창을 낮춰 28% 아래가 되는지 봄
+    await p.click('[data-action=zoomFit]'); await p.waitForTimeout(300); ok(await z() < 28, '[맞춤]은 28% 아래로도 맞춤', (await z()) + '% (1093×440)');
     await b.close(); }
 
   // ── 2) 겹침·순서 목록: 이름 8글자 줄임 없음 ──
