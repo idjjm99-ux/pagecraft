@@ -172,7 +172,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.locator('#pageList .page-row').first().click({ position: { x: 60, y: 30 } }); await p.waitForTimeout(600); }
   // ── 20) 팝업 오른쪽 위 ✕ ──
   { await p.keyboard.press('Escape'); await p.locator('#stageHost .rv-object').nth(2).click({ force: true }); await p.waitForTimeout(300);
-    for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '#quickBar [data-action=symbols]', '#symbolPicker'], ['글씨색', '#quickBar .rv-quick-caption-color', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {
+    for (const [n, open, id] of [['도형 선택', '.ribbon [data-action=insert]', '#placementPicker'], ['기호', '#quickBar [data-action=symbols]', '#symbolPicker'], ['글씨색', '#quickBar .quick-colors .rv-quick-caption-color', '#pcTcPanel'], ['배치 잠금 창', '.ribbon [data-action=pageLockMenu]', '#pcLockPop']]) {
       if (open.startsWith('#quickBar') && !await p.locator(open).isVisible()) { await p.click('#quickBar .rv-qb-more'); await p.waitForTimeout(300); } // v12.56: 위 서식 줄 없음 → 간편편집바(⋯)
       await p.click(open); await p.waitForTimeout(600);
       const g = await p.evaluate(id => { const el = document.querySelector(id), x = el?.querySelector(':scope>.pc-x'); if (!el || !x) return null; const a = el.getBoundingClientRect(), b = x.getBoundingClientRect(); return { dr: Math.round(a.right - b.right), dt: Math.round(b.top - a.top) }; }, id);

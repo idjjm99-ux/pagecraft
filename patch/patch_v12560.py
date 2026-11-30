@@ -129,7 +129,7 @@ R("""#app .ribbon .ribbon-format select#fontFamily{width:172px}
 #app .ribbon .ribbon-format input#fontSize{width:54px}
 @media(min-width:1351px) and (max-width:1398px){#app .ribbon .ribbon-format select#fontFamily{width:156px}#app .ribbon .ribbon-format input#fontSize{width:44px}#app .ribbon .opacity-control{width:80px;min-width:80px}}/* v12.51 1366 등: 도구줄 둘째 줄 여유 21px → 글자 크기·투명도 칸을 줄여 글꼴 이름 자리, 줄 수 그대로 */""",
 """#quickBar .pc-qb-font{display:inline-flex;flex-direction:column;align-items:center;gap:2px;font-size:10px}/* v12.56 개체 글꼴: 간편편집바 ⋯ 안 */
-#quickBar .pc-qb-font select{width:136px;height:26px;border:1px solid #CBD5E1;border-radius:6px;font-size:11px;padding:0 2px}""")
+#quickBar .pc-qb-font select{width:146px;height:26px;border:1px solid #CBD5E1;border-radius:6px;font-size:11px;padding:0 2px}""")
 
 # ── 6) 사용법 안내 ──
 R("""{target:'#fontFamily',extra:['.ribbon [data-action=bold]','.ribbon [data-action=underline]',()=>gLabel('A')||gLabel('글씨색')],title:'글씨',body:'글자를 <b>두 번 클릭</b>해 고칩니다.<br>이 줄에서 <b>글꼴·굵게·밑줄·글씨색</b>을 바꿉니다.',ex:'글자 맞춤 Ctrl+L·E·R · 내 글꼴: 페이지 설정 › ＋ 내 글꼴'},""",
