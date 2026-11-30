@@ -68,7 +68,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   if (s2.length === 2) { const orig = [(await objOf(p, ts[0])).style.textAlign, (await objOf(p, ts[1])).style.textAlign];
     await p.click('.ribbon [data-action=textAlignRight]'); await p.waitForTimeout(200);
     ok((await objOf(p, ts[0])).style.textAlign === 'right' && (await objOf(p, ts[1])).style.textAlign === 'right', '여러 개 한꺼번에 오른쪽', JSON.stringify(orig));
-    ok((await p.locator('#saveStatus').textContent()).includes('2개'), '상태줄 2개', await p.locator('#saveStatus').textContent());
+    ok((await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))).includes('2개'), '상태줄 2개', await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || '')));
     await p.keyboard.press('Control+z'); await p.waitForTimeout(200);
     ok(JSON.stringify([(await objOf(p, ts[0])).style.textAlign, (await objOf(p, ts[1])).style.textAlign]) === JSON.stringify(orig), '여러 개 Ctrl+Z 한 번에 되돌림'); }
   else ok(false, '여러 개 선택 준비', JSON.stringify(s2));
@@ -133,7 +133,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(/^붙여넣은 그림\.png$/.test(im.media?.name || ''), '이름 붙여넣은 그림.png', im.media?.name);
     ok(await p.evaluate(id => !!document.querySelector(`#stageHost [data-object-id="${id}"] img`)?.naturalWidth, im.id), '화면에 그림 보임');
   }
-  ok((await p.locator('#saveStatus').textContent()).includes('그림을 붙여넣었습니다'), '상태줄 안내', await p.locator('#saveStatus').textContent());
+  ok((await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))).includes('그림을 붙여넣었습니다'), '상태줄 안내', await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || '')));
   // 큰 그림은 페이지 60% 안
   await p.evaluate(() => Revival.selectOne(null));
   await clipImage(p, 3000, 2000, '#2563EB'); await p.mouse.move(mp.x, mp.y);

@@ -18,7 +18,7 @@ SNAP = r"""()=>{const P=Revival.getProject();let j=JSON.stringify(P.pages.map(p=
   pickers:['#symbolPicker','#placementPicker','#rvVolumePopover','#pcTcPanel','#pcCcPanel','#quickBar'].map(s=>{const e=document.querySelector(s);return e&&!e.hidden&&e.offsetParent?1:0}).join(''),
   eraser:!!document.querySelector('.eraser-mode,.rv-eraser-on,body.rv-erasing,[data-action=toggleEraser].active,[data-action=toggleEraser][aria-pressed=true]'),
   flowSel:document.querySelectorAll('#stageHost .rv-flow-node.rv-flow-node-selected').length,
-  status:canon((document.querySelector('#saveStatus')?.textContent||'').trim()).slice(0,80),
+  status:canon((document.querySelector('#pcToast .pc-toast-tx')?.textContent||document.querySelector('#saveStatus')?.textContent||'').trim()).slice(0,80),
   badge:!!document.querySelector('#rvDragBadge')};}"""
 
 SETUP = {

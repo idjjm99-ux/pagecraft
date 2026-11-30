@@ -97,10 +97,10 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.keyboard.press('Control+z'); await p.waitForTimeout(400); ok(await n() === n0, '표 Ctrl+Z 한 번');
     // 너무 큰 표
     await blank(); await put({ 'text/plain': Array.from({ length: 16 }, (_, i) => 'a' + i + '\tb').join('\n') }); await p.keyboard.press('Control+v'); await p.waitForTimeout(600);
-    ok(await n() === n0 && /15행/.test(await p.evaluate(() => document.querySelector('#saveStatus')?.textContent || '')), '16행 → 안내만, 문서 그대로');
+    ok(await n() === n0 && /15행/.test(await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))), '16행 → 안내만, 문서 그대로');
     // 11열 → 안내만
     await blank(); await put({ 'text/plain': Array.from({ length: 11 }, (_, i) => 'c' + i).join('\t') }); await p.keyboard.press('Control+v'); await p.waitForTimeout(600);
-    ok(await n() === n0 && /10열/.test(await p.evaluate(() => document.querySelector('#saveStatus')?.textContent || '')), '11열 → 안내만, 문서 그대로');
+    ok(await n() === n0 && /10열/.test(await p.evaluate(() => (document.querySelector('#pcToast .pc-toast-tx')?.textContent || document.querySelector('#saveStatus')?.textContent || ''))), '11열 → 안내만, 문서 그대로');
     // 탭 들여쓴 글(칸 수 제각각) → 표 아님, 글 상자(탭 그대로)
     await blank(); await put({ 'text/plain': 'function a() {\n\treturn 1;\n\t\tx();\n}' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(600);
     L = await last(); ok(L.kind === 'text' && L.text.includes('\treturn 1;'), '탭 들여쓴 글 → 글 상자', JSON.stringify([L.kind, L.text]));
