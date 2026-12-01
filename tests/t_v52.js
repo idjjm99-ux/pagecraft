@@ -111,7 +111,8 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     await p.keyboard.press('Control+z'); await p.waitForTimeout(300);
     // 기호 창 열린 채 Ctrl+V → 새 상자 안 만듦
     await blank(); await p.evaluate(() => Revival.makeObject('text')); await p.waitForTimeout(300); await p.keyboard.press('Escape'); await p.waitForTimeout(300); const nS = await n();
-    await p.click('.ribbon [data-action=symbols]'); await p.waitForTimeout(400); await put({ 'text/plain': '팝업 뒤 글자' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(500);
+    if (!await p.locator('#quickBar [data-action=symbols]').isVisible()) { await p.click('#quickBar .rv-qb-more'); await p.waitForTimeout(300); } // v12.56: 기호 = 간편편집바 ⋯ 안
+    await p.click('#quickBar [data-action=symbols]'); await p.waitForTimeout(400); await put({ 'text/plain': '팝업 뒤 글자' }); await p.keyboard.press('Control+v'); await p.waitForTimeout(500);
     ok(await n() === nS && await p.evaluate(() => !document.querySelector('#symbolPicker').hidden), '기호 창 열린 채 → 새 상자 안 만듦');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); await p.keyboard.press('Delete'); await p.waitForTimeout(300); ok(await n() === n0, '시험용 상자 지움');
     // 앱 개체 복사 우선순위
