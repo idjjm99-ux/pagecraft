@@ -181,3 +181,8 @@
   · 같은 곳 서식 반복 시 빈 span·조각 쌓임 → 빈 span 지우고 붙은 같은 서식 합침
   · (v12.59부터) 고른 글자 글꼴(띄어쓰기 있는 이름)이 저장하면 사라짐 → 따옴표 고침
   · 편집 중 그라데이션 창을 X로 닫으면 포커스가 안 돌아와 바로 친 글자가 사라짐 → 글상자·선택 되돌림
+- v12.63.0: python3 -I patch/patch_v12630.py PageCraft_v12.62.0_Lite.html PageCraft_v12.63.0_Lite.html (정리: 겹친 CSS 규칙·덧씌운 함수 합침(동작 그대로)). 시험 node tests/t_v63.js
+  · 동작 그대로, 코드만 정리(기능 변화 없음)
+  · JS 덧씌운 함수 3개 → 선언 하나로: textSwatch · pcTcWhole(원본은 pcTcWholeBox, pcTcWhole38 없앰) · pcTablePaste
+  · pc-ui-css: 뒤 규칙에 늘 덮이던 선언 37개 지움(빈 규칙 8 · 빈 @media 1 포함, 대부분 발표 도구줄 겹친 덧칠). !important 968 → 963
+  · pc-ui-css 21번째 줄(22KB 한 줄) → 규칙마다 줄바꿈(공백만), 가장 긴 줄 22,485 → 744자
