@@ -9,7 +9,8 @@
  3) 그림 자동 줄이기: 긴 변 2560px 넘으면 줄임, 1.5MB 넘는 JPEG은 다시 압축, BMP는 PNG로.
     PNG는 PNG 그대로(글자 캡처 선명), 줄인 PNG가 2MB 넘고 투명한 곳 없으면 JPEG이 절반 이하일 때만 JPEG.
     원본보다 작아질 때만 바꿈. 파일 넣기·끌어 놓기·Ctrl+V 모두(importMedia 한 곳)
- 4) '그룹 해제' 단추: 고른 개체 중 묶인 게 없으면 꺼짐(전: 늘 켜져 눌러도 무반응). 순서·묶기 단추에 단축키 풍선말
+ 4) '그룹 해제' 단추: 고른 개체 중 묶인 게 없으면 꺼짐(전: 늘 켜져 눌러도 무반응).
+    묶기·풀기·앞으로·뒤로 단추 풍선말에 단축키(단축키 표 PC_KEYMAP의 act에서 자동)
  저장 데이터 형식 그대로(새 필드 없음)
 Usage: python3 -I patch/patch_v12640.py <PageCraft_v12.63.0_Lite.html> <out.html>"""
 import sys
@@ -36,7 +37,7 @@ R(".rv-group-bounds{position:absolute;z-index:14000;box-sizing:border-box;border
 
 # ── 4) 그룹 해제 단추: 묶인 게 없으면 꺼짐 + 단축키 풍선말 ──
 R('<button class="inspect-button" data-action="groupObjects" ${selectedCount<2?\'disabled\':\'\'}>그룹 만들기</button><button class="inspect-button" data-action="ungroupObjects">그룹 해제</button><button class="inspect-button" data-action="front">앞으로</button><button class="inspect-button" data-action="back">뒤로</button>',
-  '<button class="inspect-button" data-action="groupObjects" title="Ctrl+G" ${selectedCount<2?\'disabled\':\'\'}>그룹 만들기</button><button class="inspect-button" data-action="ungroupObjects" title="Ctrl+Shift+G" ${selected().some(x=>x.groupId)?\'\':\'disabled\'}>그룹 해제</button><button class="inspect-button" data-action="front" title="Ctrl+] · 맨 앞: Ctrl+Shift+]">앞으로</button><button class="inspect-button" data-action="back" title="Ctrl+[ · 맨 뒤: Ctrl+Shift+[">뒤로</button>')
+  '<button class="inspect-button" data-action="groupObjects" ${selectedCount<2?\'disabled\':\'\'}>그룹 만들기</button><button class="inspect-button" data-action="ungroupObjects" ${selected().some(x=>x.groupId)?\'\':\'disabled\'}>그룹 해제</button><button class="inspect-button" data-action="front">앞으로</button><button class="inspect-button" data-action="back">뒤로</button>')
 
 # ── 3) 그림 자동 줄이기 ──
 R("async function importMedia(file,id=st.mediaTarget,place=null){",
@@ -79,8 +80,10 @@ R(" {keys:'Delete·Backspace',when:'개체 선택',does:'삭제',where:'pcKeyEdi
   " {keys:'Delete·Backspace',when:'개체 선택',does:'삭제',where:'pcKeyEditor',act:'deleteObject'},\n"
   " {keys:'Ctrl+X',when:'개체 선택(흐름도 칸 고른 때 빼고)',does:'잘라내기 (복사 후 삭제 · Ctrl+V로 붙여넣기)',where:'pcKeyMore'},\n"
   " {keys:'Ctrl+A',when:'편집 화면(글 편집·입력 칸 밖)',does:'이 페이지 개체 모두 선택 (잠긴 개체 빼고, 한 번 더: 잠긴 것까지)',where:'pcKeyMore'},\n"
-  " {keys:'Ctrl+G / Ctrl+Shift+G',when:'개체 2개 이상 / 묶인 개체 선택',does:'그룹 만들기 / 그룹 해제',where:'pcKeyMore',act:'groupObjects'},\n"
-  " {keys:'Ctrl+] / Ctrl+[ (Shift: 맨 앞·맨 뒤)',when:'개체 선택',does:'한 칸 앞으로 / 뒤로',where:'pcKeyMore',act:'front'},\n"
+  " {keys:'Ctrl+G',when:'개체 2개 이상 선택',does:'그룹 만들기',where:'pcKeyMore',act:'groupObjects'},\n"
+  " {keys:'Ctrl+Shift+G',when:'묶인 개체 선택',does:'그룹 해제',where:'pcKeyMore',act:'ungroupObjects'},\n"
+  " {keys:'Ctrl+]',when:'개체 선택',does:'한 칸 앞으로 (Ctrl+Shift+]: 맨 앞)',where:'pcKeyMore',act:'front'},\n"
+  " {keys:'Ctrl+[',when:'개체 선택',does:'한 칸 뒤로 (Ctrl+Shift+[: 맨 뒤)',where:'pcKeyMore',act:'back'},\n"
   " {keys:'빈 곳 끌기 (Shift·Ctrl: 더하기 · Esc: 취소)',when:'편집 화면',does:'사각형 안에 다 들어간 개체 선택 (잠긴 개체는 안 잠긴 게 없을 때만)',where:'pcMarquee'},\n")
 
 # ── 1) 빈 곳 끌어 고르기 + 2) 단축키 처리 ──

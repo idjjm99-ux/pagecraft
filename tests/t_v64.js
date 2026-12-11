@@ -42,7 +42,7 @@ const clickGray = async p => { const [x, y] = await gray(p); await p.mouse.click
   { const src = fs.readFileSync(file, 'utf8'); ok(src.includes('.pc-marquee{') && src.split('.pc-marquee{').length === 2, 'CSS: 끌어 고르기 사각형 규칙 하나(pc-ui-css 안)');
     const css = src.match(/<style id="pc-ui-css">([\s\S]*?)<\/style>/)[1]; ok(css.includes('.pc-marquee{') && (css.match(/!important/g) || []).length <= 963, 'pc-ui-css 안 · !important 늘지 않음', String((css.match(/!important/g) || []).length)); }
   const km = await p.evaluate(() => Revival.keymap().map(k => k.keys).join(' | '));
-  ok(/Ctrl\+X/.test(km) && /Ctrl\+A/.test(km) && /Ctrl\+G/.test(km) && /Ctrl\+\]/.test(km) && /빈 곳 끌기/.test(km), '단축키 표(PC_KEYMAP)에 새 키 5줄');
+  ok(/Ctrl\+X/.test(km) && /Ctrl\+A/.test(km) && /Ctrl\+G/.test(km) && /Ctrl\+Shift\+G/.test(km) && /Ctrl\+\]/.test(km) && /Ctrl\+\[/.test(km) && /빈 곳 끌기/.test(km), '단축키 표(PC_KEYMAP)에 새 키 7줄');
 
   // ── 1) 빈 곳 끌어 고르기 ──
   await blank(p, [{ x: 120, y: 120 }, { x: 320, y: 140 }, { x: 600, y: 420 }, { x: 820, y: 300, w: 200 }]);
@@ -106,14 +106,17 @@ const clickGray = async p => { const [x, y] = await gray(p); await p.mouse.click
   { const ids = (await objs(p)).map(o => o.id); await p.evaluate(id => Revival.selectOne(id), ids[0]); await p.waitForTimeout(250);
     const off = await p.evaluate(() => document.querySelector('#inspector [data-action=ungroupObjects]')?.disabled);
     ok(off === true, "'그룹 해제' 단추: 묶인 것 없으면 꺼짐", String(off));
-    const tip = await p.evaluate(() => [...document.querySelectorAll('#inspector [data-action=groupObjects],#inspector [data-action=front]')].map(b => b.title).join(' / '));
-    ok(/Ctrl\+G/.test(tip) && /Ctrl\+\]/.test(tip), '묶기·순서 단추 풍선말에 단축키', tip);
     const dl = p.dlg.length; await p.keyboard.press('Control+g'); await p.waitForTimeout(200);
     ok(p.dlg.length === dl && /2개 이상/.test(await toast(p)) && !(await objs(p))[0].groupId, 'Ctrl+G 1개: 막는 창 없이 안내만', await toast(p));
     await p.keyboard.press('Control+a'); await p.waitForTimeout(200); await p.keyboard.press('Control+g'); await p.waitForTimeout(300);
     let o = await objs(p); ok(o.every(x => x.groupId && x.groupId === o[0].groupId), 'Ctrl+G: 3개 묶음');
     await p.evaluate(id => Revival.selectOne(id), ids[1]); await p.waitForTimeout(250);
     ok((await sel(p)).length === 3 && await p.evaluate(() => document.querySelector('#inspector [data-action=ungroupObjects]')?.disabled === false), "묶인 개체 고르면 그룹 전체 + '그룹 해제' 켜짐");
+    // 단추가 켜진 상태(3개 묶음 선택)에서 풍선말
+    const tips = [];
+    for (const a of ['groupObjects', 'ungroupObjects', 'front', 'back']) { const el = p.locator(`#inspector [data-action=${a}]`).first(); await el.scrollIntoViewIfNeeded(); await el.hover({ force: true }); await p.waitForTimeout(900);
+      tips.push(await p.evaluate(() => document.querySelector('.pc-tip.is-in')?.textContent.trim() || '')); await p.mouse.move(5, 5); await p.waitForTimeout(200); }
+    ok(/Ctrl\+G/.test(tips[0]) && /Ctrl\+Shift\+G/.test(tips[1]) && /Ctrl\+\]/.test(tips[2]) && /Ctrl\+\[/.test(tips[3]), '묶기·풀기·앞으로·뒤로 풍선말에 단축키(단축키 표에서)', JSON.stringify(tips));
     { const r0 = await rectOf(p, ids[0]), r2 = await rectOf(p, ids[2]); await p.evaluate(() => Revival.selectOne(null));
       await drag(p, r0.l - 15, r0.t - 15, r0.r + 15, r0.b + 15); ok((await sel(p)).length === 0, '끌어 고르기: 그룹 일부만 들어가면 안 고름');
       await drag(p, r0.l - 15, r0.t - 15, r2.r + 15, r2.b + 15); ok((await sel(p)).length === 3, '끌어 고르기: 그룹 전부 들어가면 고름'); }

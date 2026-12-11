@@ -67,7 +67,8 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
     ok(v.bg === 'rgb(52, 79, 206)', '발표 [✎ 편집] 단추 = 테마 색(#344FCE)', v.bg); await b2.close(); }
   await p.mouse.move(700, 600); await p.waitForTimeout(300);
   ok(await p.getAttribute('[data-action="undo"]', 'title') === '실행 취소 Ctrl+Z' && !(await tipOf()), '마우스 떠나면 title 되돌림 · 툴팁 닫힘');
-  ok((await p.evaluate(() => Revival.keymap().filter(k => k.act).map(k => k.act + '=' + k.keys))).join() === 'saveHTML=Ctrl+S,copyObject=Ctrl+D,deleteObject=Delete·Backspace', '단축키 표 act 3개(툴팁이 읽음)');
+  { const acts = await p.evaluate(() => Revival.keymap().filter(k => k.act).map(k => k.act + '=' + k.keys)); // v12.64부터 act 늘어남(묶기·순서) → 처음 3개 그대로 있는지만
+    ok(['saveHTML=Ctrl+S', 'copyObject=Ctrl+D', 'deleteObject=Delete·Backspace'].every(x => acts.includes(x)) && new Set(acts.map(x => x.split('=')[0])).size === acts.length, '단축키 표 act: 처음 3개 유지·겹침 없음(툴팁이 읽음)', acts.join()); }
   await p.locator('#stageHost .rv-object').nth(2).click(); await p.waitForTimeout(300);
   await p.locator('[data-inspector-tab="object"]').click(); await p.waitForTimeout(1200);
   await p.hover('[data-action="copyObject"]'); await p.waitForTimeout(800);
