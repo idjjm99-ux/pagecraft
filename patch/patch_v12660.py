@@ -103,13 +103,25 @@ function showPlacement(kind,anchor){""")
 
 # ── 4) 양식 도형 Enter: 가로 배치(flex) → 블록 + 세로 가운데(align-content) ──
 R(""".rv-adaptive-entry>.rv-text-content{padding:var(--rv-layout-padding,6px) 12px!important;line-height:1.2!important;display:flex;align-items:center;white-space:pre-wrap;}""",
-  """.rv-adaptive-entry>.rv-text-content{padding:var(--rv-layout-padding,6px) 12px!important;line-height:1.2!important;display:block;align-content:center;white-space:pre-wrap;}""")
+  """.rv-adaptive-entry>.rv-text-content{padding:var(--rv-layout-padding,6px) 12px!important;line-height:1.2!important;display:block;align-content:center;white-space:pre-wrap;}
+html.pc-old-align .rv-adaptive-entry>.rv-text-content{display:flex;align-items:center}""")
 R(""".rv-cycle-step>.rv-text-content{display:flex;align-items:center;justify-content:center;text-align:center;padding:17% 15%!important;line-height:1.2;}""",
-  """.rv-cycle-step>.rv-text-content{display:block;align-content:center;text-align:center;padding:17% 15%!important;line-height:1.2;}""")
+  """.rv-cycle-step>.rv-text-content{display:block;align-content:center;text-align:center;padding:17% 15%!important;line-height:1.2;}
+html.pc-old-align .rv-cycle-step>.rv-text-content{display:flex;align-items:center;justify-content:center}""")
 R(""".rv-timeline-step>.rv-text-content{display:flex;align-items:center;padding:0 16px;line-height:1.25}""",
-  """.rv-timeline-step>.rv-text-content{display:block;align-content:center;padding:0 16px;line-height:1.25}""")
-R(""".rv-object.rv-polygon-shape>.rv-text-content{position:absolute!important;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:11% 18%;""",
-  """.rv-object.rv-polygon-shape>.rv-text-content{position:absolute!important;inset:0;z-index:2;display:block;align-content:center;padding:11% 18%;""")
+  """.rv-timeline-step>.rv-text-content{display:block;align-content:center;padding:0 16px;line-height:1.25}
+html.pc-old-align .rv-timeline-step>.rv-text-content{display:flex;align-items:center}""")
+R(""".rv-object.rv-polygon-shape>.rv-text-content{position:absolute!important;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;padding:11% 18%;overflow:hidden;text-align:center;overflow-wrap:anywhere;}""",
+  """.rv-object.rv-polygon-shape>.rv-text-content{position:absolute!important;inset:0;z-index:2;display:block;align-content:center;padding:11% 18%;overflow:hidden;text-align:center;overflow-wrap:anywhere;}
+html.pc-old-align .rv-object.rv-polygon-shape>.rv-text-content{display:flex;align-items:center;justify-content:center}""")
+# 블록 세로 가운데(align-content)는 Chrome·Edge 123 이상. 안 되는 브라우저(업데이트 늦은 내부망 PC 등)면 예전 flex로.
+# HTML 저장은 지금 문서를 그대로 복제 → 표시 클래스가 따라가도 열 때마다 다시 판단(toggle)
+R("""<script id="rv-app-v11">/* Page Workshop Revival app (v11): UI/event orchestration. Pure layout math lives in RLayout. Renderer remains RView. */
+(function(){'use strict';
+""", """<script id="rv-app-v11">/* Page Workshop Revival app (v11): UI/event orchestration. Pure layout math lives in RLayout. Renderer remains RView. */
+(function(){'use strict';
+(()=>{try{const d=document.createElement('div'),c=document.createElement('i');d.style.cssText='position:absolute;left:-99px;top:0;visibility:hidden;display:block;align-content:center;width:8px;height:40px';c.style.cssText='display:block;height:10px';d.append(c);document.body.append(d);const ok=c.offsetTop>5;d.remove();document.documentElement.classList.toggle('pc-old-align',!ok);}catch(e){}})(); /*pc-v12660 옛 브라우저: 블록 세로 가운데 안 되면 flex*/
+""")
 
 # ── 5) 표 칸: 편집 중 Enter = 줄바꿈 ─────────────────────────────────
 R("""  if(e.key==='Enter'||(!editing&&e.key==='F2')){

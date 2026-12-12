@@ -156,10 +156,13 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
     ok(g.inert && g.real === 0 && g.ids === 0, '접히는 그림자: 눌리지 않고 찾기에 안 걸림(이름표 없음)');
     await p.waitForTimeout(320); ok(await p.evaluate(() => !document.querySelector('#inspector [data-pc-ghost]')), '0.3초 뒤 그림자 없음');
     await clickObj(p, c.id); await p.waitForTimeout(60);
-    const grow = await p.evaluate(() => { const d = document.querySelector('#inspector [data-accordion="chart"]'); return { anim: d ? d.getAnimations().filter(a => a.id === 'pcInsp').length : -1, h: d && Math.round(d.getBoundingClientRect().height) }; });
+    // 펼치는 도중 다시 그리기(같은 개체 값 바꿈)를 일으키고 같은 순간 안에서 잼 — 시간 여유에 기대지 않음
+    const grow = await p.evaluate(async () => { const d = document.querySelector('#inspector [data-accordion="chart"]'), a = d?.getAnimations().find(a => a.id === 'pcInsp'); const r = { anim: a ? 1 : 0, h: d && Math.round(d.getBoundingClientRect().height) };
+      if (a) { r.t0 = Math.round(-a.effect.getTiming().delay); document.querySelector('#inspector input[data-prop]:not([type=checkbox]):not([type=color])')?.dispatchEvent(new Event('change', { bubbles: true })); await Promise.resolve(); await Promise.resolve();
+        const d2 = document.querySelector('#inspector [data-accordion="chart"]'), a2 = d2?.getAnimations().find(a => a.id === 'pcInsp'); r.redrawn = d2 !== d; r.t2 = a2 ? Math.round(-a2.effect.getTiming().delay) : null; /* 새로 그린 칸의 효과가 지난 시간만큼 앞당겨 시작(delay 음수) */ }
+      return r; });
     ok(grow.anim >= 1, '글상자 → 그래프: 그래프 칸이 펼쳐지며 나타남', JSON.stringify(grow));
-    await p.waitForTimeout(100);
-    ok(await p.evaluate(() => { const d = document.querySelector('#inspector [data-accordion="chart"]'); return !!d && d.getAnimations().some(a => a.id === 'pcInsp'); }), '도중에 다시 그려도 펼침 이어짐');
+    ok(grow.redrawn && grow.t2 !== null && grow.t2 > 0 && grow.t2 >= grow.t0, '도중에 다시 그려도 펼침 이어짐(처음부터 다시 아님)', JSON.stringify(grow));
     await p.waitForTimeout(250);
     ok(await p.evaluate(() => { const d = document.querySelector('#inspector [data-accordion="chart"]'); return !d.getAnimations().length && d.style.overflow === ''; }), '펼침 끝 → 흔적 없음');
     // 탭 바뀜: 빈 곳 클릭 → 페이지 설정 (옆으로 미끄러짐)
@@ -202,5 +205,16 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
     const sv = await q.locator('#stageViewport').boundingBox(); await q.mouse.click(sv.x + 12, sv.y + sv.height - 12); await q.waitForTimeout(25);
     ok(await q.evaluate(() => getComputedStyle(document.querySelector('#quickBar')).display === 'none'), '움직임 줄이기: 간편바 바로 숨음');
     ok(!q.errs.length, '오류 없음(움직임 줄이기)', JSON.stringify(q.errs)); await o.b.close(); }
+  // ── 13) 옛 브라우저 대비: 블록 세로 가운데(align-content) 안 되면 예전 flex ──
+  { const fs = require('fs'), os = require('os'); const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pc66-')), 'saved_old_align.html');
+    const src = fs.readFileSync(file, 'utf8'); fs.writeFileSync(tmp, src.replace('<html class="rv-launching"', '<html class="rv-launching pc-old-align"'));
+    const o = await open(tmp); const q = o.p;
+    ok(await q.evaluate(() => !document.documentElement.classList.contains('pc-old-align')), '새 브라우저: 저장 파일에 남은 옛 표시 클래스도 열 때 지움');
+    const c = await goKind(q, "o.role==='cycle-step'"); await q.waitForTimeout(300);
+    const disp = () => q.evaluate(id => { const t = document.querySelector(`#stageHost .rv-object[data-object-id="${id}"] > .rv-text-content`); return t && getComputedStyle(t).display; }, c.id);
+    ok(await disp() === 'block', '새 브라우저: 양식 도형 글 = block');
+    await q.evaluate(() => document.documentElement.classList.add('pc-old-align'));
+    ok(await disp() === 'flex', '옛 브라우저 표시면 예전 flex(글이 위로 붙지 않게)');
+    ok(!q.errs.length, '오류 없음(옛 브라우저 대비)', JSON.stringify(q.errs)); await o.b.close(); fs.rmSync(path.dirname(tmp), { recursive: true, force: true }); }
   console.log(`== ${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL 예외 ' + e.message); console.log(`== ${pass}/${pass + fail + 1} 통과`); process.exit(1); });
