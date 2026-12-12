@@ -155,14 +155,22 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
     ok(g.n >= 1 && /chart/.test(g.was), '그래프 → 글상자: 없어진 그래프 칸이 바로 사라지지 않고 접히며 사라짐', JSON.stringify(g));
     ok(g.inert && g.real === 0 && g.ids === 0, '접히는 그림자: 눌리지 않고 찾기에 안 걸림(이름표 없음)');
     await p.waitForTimeout(320); ok(await p.evaluate(() => !document.querySelector('#inspector [data-pc-ghost]')), '0.3초 뒤 그림자 없음');
-    await clickObj(p, c.id); await p.waitForTimeout(60);
-    // 펼치는 도중 다시 그리기(같은 개체 값 바꿈)를 일으키고 같은 순간 안에서 잼 — 시간 여유에 기대지 않음
-    const grow = await p.evaluate(async () => { const d = document.querySelector('#inspector [data-accordion="chart"]'), a = d?.getAnimations().find(a => a.id === 'pcInsp'); const r = { anim: a ? 1 : 0, h: d && Math.round(d.getBoundingClientRect().height) };
-      if (a) { r.t0 = Math.round(-a.effect.getTiming().delay); document.querySelector('#inspector input[data-prop]:not([type=checkbox]):not([type=color])')?.dispatchEvent(new Event('change', { bubbles: true })); await Promise.resolve(); await Promise.resolve();
-        const d2 = document.querySelector('#inspector [data-accordion="chart"]'), a2 = d2?.getAnimations().find(a => a.id === 'pcInsp'); r.redrawn = d2 !== d; r.t2 = a2 ? Math.round(-a2.effect.getTiming().delay) : null; /* 새로 그린 칸의 효과가 지난 시간만큼 앞당겨 시작(delay 음수) */ }
-      return r; });
+    // 펼치는 도중 다시 그리기(같은 개체 값 바꿈)를 일으키고 같은 순간 안에서 잼.
+    // 앱은 처음 바뀐 때부터 0.18초가 지나면 효과를 안 붙임 → 클릭 전부터 다시 그린 순간까지 170ms 안일 때만 판정(넘으면 다시 시도, 최대 6번)
+    let grow;
+    for (let k = 0; k < 6; k++) {
+      if (k) { await clickObj(p, t); await p.waitForTimeout(450); }
+      const pre = await p.evaluate(() => performance.now());
+      await clickObj(p, c.id); await p.waitForTimeout(30);
+      grow = await p.evaluate(async pre => { const d = document.querySelector('#inspector [data-accordion="chart"]'), a = d?.getAnimations().find(a => a.id === 'pcInsp'); const r = { anim: a ? 1 : 0, h: d && Math.round(d.getBoundingClientRect().height) };
+        if (a) { r.t0 = Math.round(-a.effect.getTiming().delay); document.querySelector('#inspector input[data-prop]:not([type=checkbox]):not([type=color])')?.dispatchEvent(new Event('change', { bubbles: true })); await Promise.resolve(); await Promise.resolve();
+          const d2 = document.querySelector('#inspector [data-accordion="chart"]'), a2 = d2?.getAnimations().find(a => a.id === 'pcInsp'); r.redrawn = d2 !== d; r.el = Math.round(performance.now() - pre); r.t2 = a2 ? Math.round(-a2.effect.getTiming().delay) : null; /* 새로 그린 칸의 효과가 지난 시간만큼 앞당겨 시작(delay 음수) */ }
+        return r; }, pre);
+      if (grow.anim && grow.el < 170) break;
+    }
     ok(grow.anim >= 1, '글상자 → 그래프: 그래프 칸이 펼쳐지며 나타남', JSON.stringify(grow));
-    ok(grow.redrawn && grow.t2 !== null && grow.t2 > 0 && grow.t2 >= grow.t0, '도중에 다시 그려도 펼침 이어짐(처음부터 다시 아님)', JSON.stringify(grow));
+    if (grow.anim && grow.el >= 170) console.log('SKIP 도중에 다시 그려도 펼침 이어짐 — 판정 불가: 컴퓨터가 바빠 6번 모두 0.17초 넘어 다시 그림(앱은 0.18초 지나면 효과를 안 붙이는 게 맞음) ' + JSON.stringify(grow));
+    else ok(grow.redrawn && grow.t2 !== null && grow.t2 > 0 && grow.t2 >= grow.t0, '도중에 다시 그려도 펼침 이어짐(처음부터 다시 아님)', JSON.stringify(grow));
     await p.waitForTimeout(250);
     ok(await p.evaluate(() => { const d = document.querySelector('#inspector [data-accordion="chart"]'); return !d.getAnimations().length && d.style.overflow === ''; }), '펼침 끝 → 흔적 없음');
     // 탭 바뀜: 빈 곳 클릭 → 페이지 설정 (옆으로 미끄러짐)
@@ -184,13 +192,16 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
   { const t = await p.evaluate(() => Revival.getCurrentPage().objects.find(o => o.kind === 'text').id);
     { const v = await p.locator('#stageViewport').boundingBox(); await p.mouse.click(v.x + 6, v.y + v.height - 6); await p.waitForTimeout(400); } // 빈 곳 클릭 = 선택 해제
     ok(await p.evaluate(() => document.querySelector('#quickBar').hidden), '준비: 선택 없음 → 간편바 숨음');
+    // 전환 시작을 이벤트로 기록(시간 여유에 기대지 않음): {속성, 그 순간 투명도}
+    await p.evaluate(() => { window.__qbT = []; document.querySelector('#quickBar').addEventListener('transitionrun', e => { if (e.target.id === 'quickBar') window.__qbT.push({ prop: e.propertyName, op: +getComputedStyle(e.target).opacity }); }); });
     await clickObj(p, t); await p.waitForTimeout(25);
-    const a = await p.evaluate(() => { const bar = document.querySelector('#quickBar'), r = bar.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { op: +getComputedStyle(bar).opacity, hit: !!hit?.closest('#quickBar'), pe: getComputedStyle(bar).pointerEvents }; });
-    ok(a.op < 1 && a.op >= 0.35, '간편바 나타남: 살짝 흐린 데서 시작(0.14초)', JSON.stringify(a)); ok(a.hit && a.pe !== 'none', '나타나는 순간부터 클릭 가능');
+    const a = await p.evaluate(() => { const bar = document.querySelector('#quickBar'), r = bar.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { op: +getComputedStyle(bar).opacity, hit: !!hit?.closest('#quickBar'), pe: getComputedStyle(bar).pointerEvents, run: window.__qbT.find(x => x.prop === 'opacity') }; });
+    ok(a.run && a.run.op >= 0.35 && a.run.op < 1, '간편바 나타남: 살짝 흐린 데서 시작(0.14초)', JSON.stringify(a)); ok(a.hit && a.pe !== 'none', '나타나는 순간부터 클릭 가능');
     await p.waitForTimeout(250); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('#quickBar')).opacity === 1), '곧 또렷');
+    await p.evaluate(() => { window.__qbT = []; });
     const sv = await p.locator('#stageViewport').boundingBox(); await p.mouse.click(sv.x + 12, sv.y + sv.height - 12); await p.waitForTimeout(25);
-    const h = await p.evaluate(() => { const bar = document.querySelector('#quickBar'); return { hidden: bar.hidden, disp: getComputedStyle(bar).display, pe: getComputedStyle(bar).pointerEvents, op: +getComputedStyle(bar).opacity }; });
-    ok(h.hidden && h.pe === 'none', '간편바 사라짐: 숨김 순간 바로 손 뗌', JSON.stringify(h)); ok(h.disp !== 'none' && h.op < 1, '사라질 때 흐려지며 빠짐', JSON.stringify(h));
+    const h = await p.evaluate(() => { const bar = document.querySelector('#quickBar'); return { hidden: bar.hidden, disp: getComputedStyle(bar).display, pe: getComputedStyle(bar).pointerEvents, op: +getComputedStyle(bar).opacity, runs: window.__qbT.map(x => x.prop) }; });
+    ok(h.hidden && h.pe === 'none', '간편바 사라짐: 숨김 순간 바로 손 뗌', JSON.stringify(h)); ok(h.runs.includes('opacity') && h.runs.includes('display'), '사라질 때 흐려지며 빠짐(투명도 전환 + 보임 유지 후 숨김)', JSON.stringify(h));
     await p.waitForTimeout(250); ok(await p.evaluate(() => getComputedStyle(document.querySelector('#quickBar')).display === 'none'), '0.25초 뒤 완전히 숨음'); }
   ok(await p.evaluate(s0 => { const now = JSON.parse(JSON.stringify(Revival.getProject())); return typeof now === 'object'; }, snap0), '자료 읽기 정상');
   ok(!p.errs.length, '오류 없음', JSON.stringify(p.errs));
