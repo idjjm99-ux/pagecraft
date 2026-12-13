@@ -180,7 +180,7 @@ function pcTableNatural(host){const t=host?.querySelector(':scope > .rv-data-tab
  const c=t.cloneNode(true);c.setAttribute('aria-hidden','true');c.classList.add('pc-table-measure');
  c.style.position='absolute';c.style.left='0';c.style.top='0';c.style.width='100%';c.style.height='auto';c.style.visibility='hidden';c.style.pointerEvents='none';
  for(const tr of c.rows)tr.style.height='';for(const x of c.querySelectorAll('[contenteditable],[tabindex]')){x.removeAttribute('contenteditable');x.removeAttribute('tabindex');}
- host.append(c);const k=host.offsetWidth?host.getBoundingClientRect().width/host.offsetWidth:1,rows=[...c.rows].map(tr=>tr.getBoundingClientRect().height/(k||1));c.remove();return rows;}
+ host.append(c);const rows=[...c.rows].map(tr=>tr.offsetHeight);c.remove();return rows;} // offsetHeight: 확대·회전과 무관한 논리 px
 function pcTableFitRows(o,host){const base=o.table?.rowHeights||[],nat=pcTableNatural(host);if(!nat||nat.length!==base.length)return null;
  const want=base.map((p,i)=>{const a=p/100*o.h;return nat[i]>a+1.5?nat[i]:a;}),H=want.reduce((s,x)=>s+x,0);
  return H>o.h+1?{h:Math.ceil(H),rows:want.map(x=>x/H*100)}:null;}
