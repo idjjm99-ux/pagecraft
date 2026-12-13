@@ -204,7 +204,7 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
     await p.evaluate(() => { window.__qbT = []; document.querySelector('#quickBar').addEventListener('transitionrun', e => { if (e.target.id === 'quickBar') window.__qbT.push({ prop: e.propertyName, op: +getComputedStyle(e.target).opacity }); }); });
     await clickObj(p, t); await p.waitForTimeout(25);
     const a = await p.evaluate(() => { const bar = document.querySelector('#quickBar'), r = bar.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { op: +getComputedStyle(bar).opacity, hit: !!hit?.closest('#quickBar'), pe: getComputedStyle(bar).pointerEvents, run: window.__qbT.find(x => x.prop === 'opacity') }; });
-    ok(a.run && a.run.op >= 0.35 && a.run.op < 1, '간편바 나타남: 살짝 흐린 데서 시작(0.14초)', JSON.stringify(a)); ok(a.hit && a.pe !== 'none', '나타나는 순간부터 클릭 가능');
+    ok(a.run && a.run.op >= 0.15 && a.run.op < 1, '간편바 나타남: 흐린 데서 시작(v12.68부터 0.2 — 사용자 요청 "더 보이게")', JSON.stringify(a)); ok(a.hit && a.pe !== 'none', '나타나는 순간부터 클릭 가능');
     await p.waitForTimeout(250); ok(await p.evaluate(() => +getComputedStyle(document.querySelector('#quickBar')).opacity === 1), '곧 또렷');
     await p.evaluate(() => { window.__qbT = []; });
     const sv = await p.locator('#stageViewport').boundingBox(); await p.mouse.click(sv.x + 12, sv.y + sv.height - 12); await p.waitForTimeout(25);
