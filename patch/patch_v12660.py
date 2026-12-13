@@ -54,8 +54,9 @@ R("""#app .ribbon .tool-btn.pc-align-btn{min-width:26px;width:26px;min-height:22
   """#app .ribbon .tool-btn.pc-align-btn{min-width:26px;width:26px;min-height:22px;height:22px;padding:0;border-radius:6px}
 #app .ribbon .tool-btn.pc-erase-restore{min-width:32px;width:32px;min-height:32px;height:32px;padding:0;align-self:center;border-color:#CFDAE8}
 #app .ribbon .tool-btn.pc-erase-restore small{display:none}""")
+# 테마 칸만 1599px 이하에서 150px(지움 복원·그라데이션 단추 자리). 나머지(적용 범위 칸 96px·지우개 '크기' 글씨 숨김)는 원래대로 1439px 이하
 R("""@media(max-width:1439px){#app .ribbon select#themeSelect{min-width:170px;max-width:170px}""",
-  """@media(max-width:1599px){#app .ribbon select#themeSelect{min-width:150px;max-width:150px}""")
+  """@media(max-width:1599px){#app .ribbon select#themeSelect{min-width:150px;max-width:150px}}@media(max-width:1439px){""")
 
 # ── 2) 페이지 배경 그라데이션: '페이지 배경' 칸 안 그라데이션 견본 단추 · 설정 찾기 ──
 R("""페이지 배경<input id="pageBgColor" aria-label="페이지 배경색" type="color" value="#FFFFFF"/></label>""",
@@ -134,6 +135,13 @@ R("""  if(e.key==='Enter'||(!editing&&e.key==='F2')){
 R("""cell.dataset.editStart=cell.innerText;cell.contentEditable='true';cell.classList.add('cell-writing');cell.focus({preventScroll:true});""",
   """cell.dataset.editStart=cell.innerText;cell.contentEditable='true';cell.classList.add('cell-writing');cell.focus({preventScroll:true});
    {const sel=getSelection();if(!sel.rangeCount||!cell.contains(sel.anchorNode)){const r=document.createRange();r.selectNodeContents(cell);r.collapse(false);sel.removeAllRanges();sel.addRange(r);}} /*pc-v12660 커서를 칸 안에*/""")
+# 칸 끝 Enter: 크롬이 자리 표시 줄을 하나 더 넣어 저장값에 \n이 남던 것 → 끝 빈 줄은 저장 때 지움. 안 고쳤으면 저장값 그대로
+R("""value=cell.innerText;
+  cell.contentEditable='false';cell.classList.remove('cell-writing');delete cell.dataset.editStart;
+  const o=obj(id);if(o&&o.table?.cells?.[row]?.[col]!==value)mutate(()=>{obj(id).table.cells[row][col]=value;});""",
+  """raw=cell.innerText,value=raw===cell.dataset.editStart?null:raw.replace(/\\n+$/,''); /*pc-v12660 끝 빈 줄 지움 · 안 고쳤으면 그대로*/
+  cell.contentEditable='false';cell.classList.remove('cell-writing');delete cell.dataset.editStart;
+  const o=obj(id);if(o&&value!==null&&o.table?.cells?.[row]?.[col]!==value)mutate(()=>{obj(id).table.cells[row][col]=value;});""")
 R(""".rv-table .rv-data-table th,.rv-table .rv-data-table td{padding:5px 8px;white-space:normal;""",
   """.rv-table .rv-data-table th,.rv-table .rv-data-table td{padding:5px 8px;white-space:pre-line;""")
 R("""{keys:'Enter·F2 / Esc / Tab·Shift+Tab',when:'표 셀',does:'셀 편집 / 편집 끝(저장) / 다음·이전 셀',where:'installStageTableEvents'},""",

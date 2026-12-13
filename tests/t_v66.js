@@ -100,7 +100,15 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
     await cell.click(); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await p.keyboard.press('End'); await p.keyboard.type('마'); await p.keyboard.press('Control+Enter'); await p.waitForTimeout(250);
     ok(await cell.evaluate(c => c.contentEditable !== 'true'), 'Ctrl+Enter → 편집 끝');
     ok(await p.evaluate(id => Revival.getCurrentPage().objects.find(o => o.id === id).table.cells.flat().some(x => x === '가나\n다라마'), t.id), 'Ctrl+Enter로 끝내도 저장');
-    ok(await p.evaluate(() => [...document.scripts].some(s => s.textContent.includes("{keys:'Enter·F2 / Enter(편집 중) / Ctrl+Enter·Esc / Tab·Shift+Tab',when:'표 셀'"))), '단축키 표(PC_KEYMAP)에 표 칸 줄바꿈·Ctrl+Enter 적힘'); }
+    ok(await p.evaluate(() => [...document.scripts].some(s => s.textContent.includes("{keys:'Enter·F2 / Enter(편집 중) / Ctrl+Enter·Esc / Tab·Shift+Tab',when:'표 셀'"))), '단축키 표(PC_KEYMAP)에 표 칸 줄바꿈·Ctrl+Enter 적힘');
+    // 칸 끝에서 Enter만 치고 끝냄 → 끝 빈 줄은 저장 안 됨(크롬 자리 표시 줄 때문에 \n이 남던 것)
+    const cellVal = () => p.evaluate(id => Revival.getCurrentPage().objects.find(o => o.id === id).table.cells[1][0], t.id);
+    const c0 = p.locator(`#stageHost .rv-object[data-object-id="${t.id}"] [data-table-row="1"][data-table-col="0"]`);
+    const before = await cellVal(); await c0.click(); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await p.keyboard.press('Control+End'); await p.keyboard.type('x'); await p.keyboard.press('Enter'); await p.keyboard.press('Control+Enter'); await p.waitForTimeout(250);
+    const after = await cellVal(); ok(after === before + 'x', '칸 끝 Enter 뒤 끝내기 → 끝 빈 줄 저장 안 됨', JSON.stringify([before, after]));
+    // 편집만 열고 안 고침 → 저장값·되돌리기 기록 그대로
+    const h0 = await p.evaluate(() => Revival.getState().historyLength); await c0.click(); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    ok(await cellVal() === after && await p.evaluate(() => Revival.getState().historyLength) === h0, '편집만 열고 안 고치면 저장값·기록 그대로'); }
 
   // ── 6) 그래프 붙여넣기 설명 ──
   { const c = await goKind(p, "o.kind==='chart'"); await p.waitForTimeout(300); await sel(p, c.id);
@@ -208,7 +216,8 @@ const ribbonRows = p => p.evaluate(() => new Set([...document.querySelector('.ri
   await b.close();
 
   // ── 12) 위 도구줄 1줄(1366·1440·1536) · 움직임 줄이기 설정이면 바로 ──
-  for (const w of [1366, 1440, 1536]) { const o = await open(file, { width: w, height: 768 }); ok(await ribbonRows(o.p) === 1, `${w}폭 위 도구줄 1줄 유지`); await o.b.close(); }
+  for (const w of [1366, 1440, 1536]) { const o = await open(file, { width: w, height: 768 }); ok(await ribbonRows(o.p) === 1, `${w}폭 위 도구줄 1줄 유지`);
+    const fs = await o.p.evaluate(() => getComputedStyle(document.querySelector('.eraser-size-control')).fontSize); ok(w < 1440 ? fs === '0px' : fs !== '0px', `${w}폭 지우개 '크기' 글씨 ${w < 1440 ? '숨김(예전 그대로)' : '보임(예전 그대로)'}`, fs); await o.b.close(); }
   { const o = await open(file, { width: 1500, height: 950 }, { reducedMotion: 'reduce' }); const q = o.p;
     const c = await goKind(q, "o.kind==='chart'"); await q.waitForTimeout(300); const t = await q.evaluate(() => Revival.getCurrentPage().objects.find(o => o.kind === 'text').id);
     await clickObj(q, c.id); await q.waitForTimeout(400); await clickObj(q, t); await q.waitForTimeout(30);
