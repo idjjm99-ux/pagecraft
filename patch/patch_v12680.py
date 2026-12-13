@@ -147,7 +147,8 @@ R('<span class="rv-tb-label-short">다음</span><span aria-hidden="true">›</sp
   '<span class="rv-tb-label-wide">클릭 넘김 켬</span><span class="rv-tb-label-short">클릭 켬</span></button>')
 R('#presentation .rv-toolbar-mute.is-muted{background:#fff4f4!important;border-color:#efbaba!important}',
   '#presentation .rv-toolbar-mute.is-muted{background:#fff4f4!important;border-color:#efbaba!important}\n'
-  '#presentation .presentation-top .pc-click-next[aria-pressed="false"]{background:#f1f5f9!important;color:#64748b!important;border-style:dashed!important}')
+  '#presentation .presentation-top .pc-click-next[aria-pressed="false"]{outline:1px dashed #94a3b8;outline-offset:-4px}\n'
+  '#presentation .presentation-top .pc-click-next[aria-pressed="false"]>*{color:#64748b}')  # 끔 표시: !important 없이(배경·테두리·그림자는 앞 규칙이 !important라 점선 안쪽 테두리·회색 글자로)
 R("function pcPresentClick(e){ /*빈 곳 클릭 = 다음 (연결 개체·영상·단추·글 고르기는 빼고)*/\n if(e.button!==0",
   """function pcClickOn(){try{return localStorage.getItem('pc-click-next')!=='0';}catch(e){return st.pcClickNext!==false;}} /*pc-v12680 화면 클릭 넘김 켬·끔(이 PC)*/
 function pcClickSync(){const on=pcClickOn();for(const b of document.querySelectorAll('#presentation [data-action=pcClickNext]')){b.setAttribute('aria-pressed',String(on));b.title='화면 클릭으로 다음 쪽: '+(on?'켬 · 누르면 끔':'끔 · 누르면 켬')+' (이 PC에 기억)';
