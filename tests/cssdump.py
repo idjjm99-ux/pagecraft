@@ -87,7 +87,9 @@ async def main(path, out, quick=False):
             await pg.evaluate("()=>document.querySelector('[data-action=closeMap]')?.click()"); await settle(pg)
             # 사용법 둘러보기 3단계
             try:
-                await pg.locator('[data-action=showGuide]').first.click(timeout=3000); await dump('guide-tour0', ms=800)
+                await pg.locator('[data-action=showGuide]').first.click(timeout=3000)
+                await pg.evaluate("()=>document.querySelector('#pcHelpPanel [data-pc-help=tour]')?.click()")
+                await dump('guide-tour0', ms=800)
                 for i in (1, 2):
                     await pg.evaluate("()=>document.querySelector('.rv-guide [data-guide=next],.rv-guide .rv-guide-next')?.click()"); await dump(f'guide-tour{i}', ms=800)
                 await pg.evaluate("()=>document.querySelector('.rv-guide [data-guide=skip]')?.click()"); await settle(pg, 600)

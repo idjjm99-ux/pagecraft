@@ -88,12 +88,16 @@ async def main(path, out):
         ctx = await b.new_context(viewport={'width': 1500, 'height': 950}, accept_downloads=True)
         for state in (os.environ['KT_STATES'].split(',') if os.environ.get('KT_STATES') else STATES):
             pg, errs, dl = await prep(ctx, path, state)
-            res[state + '|before'] = await pg.evaluate(SNAP); await pg.close()
+            res[state + '|before'] = await pg.evaluate(SNAP)
+            await pg.evaluate("()=>{for(const k of Object.keys(localStorage))if(/autosave|active-for/.test(k))localStorage.removeItem(k)}")
+            await pg.close()
             for k in (os.environ['KT_KEYS'].split(',') if os.environ.get('KT_KEYS') else KEYS):
                 pg, errs, dl = await prep(ctx, path, state)
                 await pg.keyboard.press(k); await pg.wait_for_timeout(650)
                 r = await pg.evaluate(SNAP); r['downloads'] = len(dl); r['errors'] = [re.sub(r'[0-9a-f-]{36}', '#', e)[:80] for e in errs]
-                res[state + '|' + k] = r; await pg.close()
+                res[state + '|' + k] = r
+                await pg.evaluate("()=>{for(const k of Object.keys(localStorage))if(/autosave|active-for/.test(k))localStorage.removeItem(k)}")
+                await pg.close()
             print(state, flush=True)
         await b.close()
     json.dump(res, open(out, 'w'), ensure_ascii=False, indent=0)

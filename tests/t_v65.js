@@ -56,7 +56,9 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   // 사용법(길잡이) → 둘 다 펼침
   await tl.click(); await p.waitForTimeout(200); if ((await lay()).er === 'true') await tr.click(); await p.waitForTimeout(300);
   ok((await lay()).ls === 'lr', '둘 다 접음(사용법 시험 준비)');
-  await p.click('.header-actions .rv-guide-btn'); await p.waitForTimeout(600); const L6 = await lay();
+  await p.click('.header-actions .rv-guide-btn'); await p.waitForTimeout(200);
+  if (await p.locator('#pcHelpPanel [data-pc-help=tour]').isVisible().catch(() => false)) await p.click('#pcHelpPanel [data-pc-help=tour]');
+  await p.waitForTimeout(600); const L6 = await lay();
   ok(!L6.fl && !L6.fr, '사용법 열면 좌우 패널 펼침(길잡이가 가리키는 칸 보이게)'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   for (let i = 0; i < 3 && await p.locator('.rv-guide').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(250); }
   // 다시 열어도 기억 · 발표 다녀와도 그대로

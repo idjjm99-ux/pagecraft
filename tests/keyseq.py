@@ -34,7 +34,9 @@ async def main(path, out):
                 steps.append(await pg.evaluate(kt['SNAP']))
             await pg.wait_for_timeout(600); r = await pg.evaluate(kt['SNAP'])
             r['errors'] = [re.sub(r'[0-9a-f-]{36}', '#', e)[:80] for e in errs]
-            res[f'{i}:{state}:' + '>'.join(keys)] = {'steps': steps, 'final': r}; await pg.close()
+            res[f'{i}:{state}:' + '>'.join(keys)] = {'steps': steps, 'final': r}
+            await pg.evaluate("()=>{for(const k of Object.keys(localStorage))if(/autosave|active-for/.test(k))localStorage.removeItem(k)}")
+            await pg.close()
         await b.close()
     json.dump(res, open(out, 'w'), ensure_ascii=False, indent=0); print('done', len(res))
 asyncio.run(main(sys.argv[1], sys.argv[2]))
