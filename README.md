@@ -2,9 +2,9 @@
 
 문서·발표 편집기. 결과물은 HTML 한 파일(`PageCraft_v<버전>_Lite.html`, 약 4MB, 오프라인 동작).
 
-**최신: v12.70.0** (사용법 메뉴·앱 안 설명서 14장·글상자 단추·빈 페이지 시작 안내·임시저장 바로 복구·새 문서 양식) — `releases/v12.70.0/`
+**최신 v12.71.0** · 양식 검색·즐겨찾기, 문서 점검, 서식 일괄 변경과 복사, 표와 글자 맞춤, 엑셀 시트·열 선택
 
-인계(다른 도구에서 이어 하기): `docs/인계서_v12.69.0.md` · Claude Code 밖 에이전트는 `AGENTS.md`부터
+[최신 인계서](docs/인계서_v12.71.0.md) · [실행 파일과 법원 예제](examples/v12.71.0/PageCraft_v12.71.0_Kit.zip) · Claude Code 밖 에이전트는 `AGENTS.md`부터
 
 ## 폴더
 | 경로 | 내용 |
@@ -20,16 +20,17 @@
 ## 빠른 사용
 ```bash
 pip install playwright                      # 브라우저 설치는 불필요 (tests/pcenv.py가 크롬을 찾음)
-bash tools/unpack.sh                         # → build/PageCraft_v12.70.0_Lite.html
-python3 -I tools/new_patch.py build/PageCraft_v12.70.0_Lite.html 12.71.0 "요약"
-python3 -I patch/patch_v12710.py build/PageCraft_v12.70.0_Lite.html build/PageCraft_v12.71.0_Lite.html
-bash tests/run.sh build/PageCraft_v12.70.0_Lite.html     # 회귀 전부 (약 10분)
-node tests/overlap.js build/PageCraft_v12.70.0_Lite.html # 단추 겹침 측정 (9크기×15상태, 마지막 줄 '문제 합계 0')
-bash tools/pack.sh 12.70.0                   # releases/v12.70.0/ zip 2개 (시험 그림·PPT는 자동 제외)
+bash tools/unpack.sh                         # → build/PageCraft_v12.71.0_Lite.html
+python3 -I tools/new_patch.py build/PageCraft_v12.71.0_Lite.html 12.72.0 "요약"
+python3 -I patch/patch_v12720.py build/PageCraft_v12.71.0_Lite.html build/PageCraft_v12.72.0_Lite.html
+bash tests/run.sh build/PageCraft_v12.71.0_Lite.html     # 회귀 전부 (약 10분)
+node tests/overlap.js build/PageCraft_v12.71.0_Lite.html # 단추 겹침 측정 (9크기×15상태, 마지막 줄 '문제 합계 0')
+# 다음 판을 만들고 시험을 통과한 뒤에만 실행
+# bash tools/pack.sh 12.72.0
 ```
 
 ## 판 계보 (브랜치)
-v12.45.0 `main` → v12.46.0 `claude/keen-shannon-uczmhn` → v12.47.0 `ccr-d0973cf5-o0uei2` → v12.48.0 `ccr-989f8055-6s2ujq`(소스 풀림 `claude/sleepy-gates-8juflm`) → v12.49.0(사용자 업로드본) → v12.50.0 `ccr-033fa78f-2aq5ny` → v12.51.0 `ccr-133d9a21-brujmd` → v12.52.0 `claude/elegant-volta-52swvy` → v12.53.0 `claude/sleepy-knuth-ekas2f` → v12.54.0 `ccr-91c1a0e2-pky81u`(v12.52 위 곁가지 → v12.53 기준으로 다시, 묶음 없음) → v12.55.0 `ccr-0f82da0d-sffa6g` → v12.56.0 `claude/festive-gauss-iokvkf` → v12.57.0 `claude/compassionate-hypatia-ktavht`(보류본 `claude/upbeat-faraday-gca5lg`의 연습 페이지는 버림) → v12.58.0 같은 브랜치 → v12.59.0~v12.62.0 `ccr-6e3027d7-iyrf8w`(사용자 업로드본 v12.62.0 Lite·Source 합침. v12.59~61 `releases/`는 Lite만 — v12.58에서 패치로 다시 만듦, 이어 만든 v12.62가 업로드본과 바이트 동일) → v12.63.0 `claude/nifty-brown-1yfpyb` → v12.64.0 `claude/clever-darwin-xo6x6h` → v12.65.0 `claude/youthful-volta-3a3u25` → v12.66.0 `claude/youthful-volta-3a3u25` → v12.67.0 `claude/brave-turing-4fp5hn` → v12.68.0·v12.69.0 `claude/clever-knuth-z1c5xh` → v12.70.0 `claude/v12700-onboarding`
+v12.45.0 `main` → v12.46.0 `claude/keen-shannon-uczmhn` → v12.47.0 `ccr-d0973cf5-o0uei2` → v12.48.0 `ccr-989f8055-6s2ujq`(소스 풀림 `claude/sleepy-gates-8juflm`) → v12.49.0(사용자 업로드본) → v12.50.0 `ccr-033fa78f-2aq5ny` → v12.51.0 `ccr-133d9a21-brujmd` → v12.52.0 `claude/elegant-volta-52swvy` → v12.53.0 `claude/sleepy-knuth-ekas2f` → v12.54.0 `ccr-91c1a0e2-pky81u`(v12.52 위 곁가지 → v12.53 기준으로 다시, 묶음 없음) → v12.55.0 `ccr-0f82da0d-sffa6g` → v12.56.0 `claude/festive-gauss-iokvkf` → v12.57.0 `claude/compassionate-hypatia-ktavht`(보류본 `claude/upbeat-faraday-gca5lg`의 연습 페이지는 버림) → v12.58.0 같은 브랜치 → v12.59.0~v12.62.0 `ccr-6e3027d7-iyrf8w`(사용자 업로드본 v12.62.0 Lite·Source 합침. v12.59~61 `releases/`는 Lite만 — v12.58에서 패치로 다시 만듦, 이어 만든 v12.62가 업로드본과 바이트 동일) → v12.63.0 `claude/nifty-brown-1yfpyb` → v12.64.0 `claude/clever-darwin-xo6x6h` → v12.65.0 `claude/youthful-volta-3a3u25` → v12.66.0 `claude/youthful-volta-3a3u25` → v12.67.0 `claude/brave-turing-4fp5hn` → v12.68.0·v12.69.0 `claude/clever-knuth-z1c5xh` → v12.70.0 `claude/v12700-onboarding` → v12.71.0 `work/v12.71`
 
 - 다른 갈래: `claude/zealous-mendel-3moh1n`의 v12.46.0(서명·1024 잘림). 서명 수정은 본류에도 있고,
   상세 설정 잘림 수정은 v12.49.0에서 본류에 반영함(머리줄 단추 여백만 빼냄)

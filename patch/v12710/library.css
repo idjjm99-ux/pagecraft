@@ -1,0 +1,10 @@
+#templateDialog .modal-head{gap:12px;align-items:center;flex-wrap:wrap}
+#templateDialog .pc-library{display:flex;gap:7px;align-items:center;margin-left:auto}
+#templateDialog .pc-library :is(input,select,button){font:inherit;font-weight:600;font-size:13px;min-width:0;height:35px;padding:0 10px;border:1px solid #bccbdb;background:#fff;color:#20415b;border-radius:8px}
+#templateDialog #pcTplSearch{width:clamp(110px,15vw,220px)}
+#templateDialog #pcStar{min-width:102px;cursor:pointer}
+#templateDialog #pcStar[aria-pressed=true]{background:#fff4d8;color:#744200;border-color:#dfb459}
+#templateDialog #pcStar:disabled{opacity:.6;cursor:default}
+#templateDialog .pc-liked .template-name:before{content:'★ ';color:#a16800}
+#templateGrid:not([data-empty=""])[data-empty]:after{content:attr(data-empty);grid-column:1/-1;text-align:center;color:#536c83;padding:32px}
+@media(max-width:840px){#templateDialog .modal-head p{display:none}#templateDialog .pc-library{gap:4px;order:2;flex:1 0 100%}#templateDialog #pcTplSearch{flex:1}}
