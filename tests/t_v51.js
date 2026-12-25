@@ -95,7 +95,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
       ok(of.flash === 'locked,pageLockMenu', '위 [배치 잠금]·간편 편집바 자물쇠 둘 다 깜빡임', of.flash);
       await p.keyboard.press('Escape'); await p.waitForTimeout(200);
       ok(await p.evaluate(() => !document.getElementById('pcToast').classList.contains('is-in')), 'Esc → 풀기 알림 바로 닫힘(안 풀고 넘어감)');
-      m = await drag(cx, cy); await p.mouse.click(700, 120); await p.waitForTimeout(200);
+      m = await drag(cx, cy); await p.mouse.click(400, 32); await p.waitForTimeout(200);
       ok(await p.evaluate(() => !document.getElementById('pcToast').classList.contains('is-in')), '알림 밖 클릭 → 닫힘');
       m = await drag(cx, cy); await p.click('#pcToast .pc-toast-act button >> nth=2'); await p.waitForTimeout(200);
       ok(await p.evaluate(id => !document.getElementById('pcToast').classList.contains('is-in') && Revival.getProject().pages[0].objects.find(o => o.id === id).locked, ids.kid), '[그대로 두기] → 닫히고 잠금 그대로');

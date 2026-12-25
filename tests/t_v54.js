@@ -52,7 +52,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await p.evaluate(() => pcAlert('잠깐 경고', { sticky: false })); await p.waitForTimeout(300);
   t = await toast(); ok(t && t.on && t.kind === 'warn' && !t.stay && !t.acts.length, '단순 안내 = 잠깐 경고(단추 없음)', t && JSON.stringify(t));
   await p.evaluate(() => pcAlert('바깥 클릭 시험')); await p.waitForTimeout(200);
-  await p.mouse.click(700, 120); await p.waitForTimeout(300); t = await toast(); ok(t && !t.on, '바깥 클릭 → 닫힘');
+  await p.mouse.click(400, 32); await p.waitForTimeout(300); t = await toast(); ok(t && !t.on, '바깥 클릭 → 닫힘');
   {
     const left = src.replace(/\(window\.pcAlert\|\|alert\)\(/g, '').replace('{alert(text);return;}', '');
     const raw = (left.match(/[^\w.]alert\(/g) || []).length;
