@@ -1,0 +1,25 @@
+.pc-tools{padding:0;width:min(410px,94vw);max-height:92vh;border:1px solid #cbd8e6;border-radius:16px;color:#19344c;box-shadow:0 20px 70px #12243838;word-break:keep-all}
+.pc-tools::backdrop{background:#11263966}
+.pc-tools form{display:flex;flex-direction:column;max-height:90vh}
+.pc-tools header,.pc-tools footer,.pc-tools .pc-actions,.pc-tools section>label{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.pc-tools header,.pc-tools footer{padding:12px 20px;background:#f6f9fd;flex:none}
+.pc-tools footer{justify-content:flex-end}
+.pc-tools h2{font-size:17px;margin:0}
+.pc-tools section{overflow:auto;padding:15px 20px;font-size:13px}
+.pc-tools section>label{margin:6px 0;min-height:34px}
+.pc-tools button,.pc-tools select,.pc-tools input:not([type=checkbox]){background:white;border:1px solid #c8d7e7;border-radius:7px;color:#1d4160;min-height:33px;padding:5px 10px;font-size:13px}
+.pc-tools input[type=number],.pc-tools section>label>select{width:60%}
+.pc-tools button:disabled{opacity:.45}
+.pc-tools button:hover:enabled{background:#e4efff}
+.pc-tools button[type=submit]:enabled{color:white;background:#155898}
+.pc-tools p{color:#506981;line-height:1.5}
+.pc-tools .pc-actions button{flex:1}
+.pc-tools input[type=color]{width:60%;padding:2px}
+.pc-gap{position:absolute;display:flex;align-items:center;justify-content:center;height:2px;background:#ad2488}
+.pc-gap.vertical{width:2px}
+.pc-gap b{padding:2px 4px;border-radius:4px;flex:none;color:white;background:#942075;font:600 12px/1.1 sans-serif}
+@media(prefers-reduced-motion:no-preference){.pc-tools[open]{animation:pcToolsIn .14s ease-out}@keyframes pcToolsIn{from{opacity:.8;translate:0 -4px}}}
+#stageHost .pc-too-long:not([contenteditable=true]){outline:2px dashed #b44613;outline-offset:1px}
+.pc-check-host{position:fixed;visibility:hidden;left:-4000px;width:1120px;height:792px;pointer-events:none}
+.pc-tools .pc-result{display:block;width:100%;text-align:left;margin:5px 0;overflow-wrap:anywhere}
+.pc-result b{display:inline-block;min-width:110px}

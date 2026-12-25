@@ -1,0 +1,24 @@
+.pc-tools.pc-data-window{width:min(790px,94vw)}
+.pc-tools .pc-source{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pc-tools .pc-source input[type=number]{width:75px}
+.pc-tools #pcSheet{max-width:180px}
+.pc-tools .pc-mini{overflow:auto;max-height:19vh;border:1px solid #d2dfec;margin:12px 0}
+.pc-mini table{border-collapse:collapse;min-width:100%;white-space:nowrap;text-align:left;font-size:12px}
+.pc-mini tr{cursor:pointer}
+.pc-mini td,.pc-mini th{padding:4px 10px;border:1px solid #dfe7f1}
+.pc-mini th{position:sticky;top:0;background:#244c74;color:white}
+.pc-mini .pc-picked{background:#ecf5ff}
+.pc-mini tr:hover{background:#d2e8fd}
+.pc-tools .pc-picks{display:grid;grid-template-columns:28% minmax(0,1fr);gap:14px;align-items:center}
+.pc-picks label,.pc-picks strong{display:block;margin:5px 0}
+.pc-picks select{display:block;width:100%;margin:4px 0}
+.pc-picks #pcY{overflow:auto;max-height:115px;overflow-wrap:anywhere}
+.pc-picks #pcPreview svg{width:100%;max-height:30vh}
+.pc-tools .pc-warn{color:#ad3b00}
+.pc-tools small{color:#52677b;line-height:1.5}
+@media(max-width:580px){.pc-tools .pc-picks{grid-template-columns:1fr}}
+.pc-tools section>label.pc-keep{margin:0;min-height:26px}
+.pc-tools .pc-keep span{display:flex;align-items:center;gap:6px}
+.pc-tools #pcY input,.pc-tools .pc-keep input{accent-color:#165ec1}
+.pc-tools .pc-mini table{word-break:normal}
+.pc-tools .pc-picks>div{min-width:0}

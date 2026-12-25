@@ -2,9 +2,9 @@
 
 문서·발표 편집기. 결과물은 HTML 한 파일(`PageCraft_v<버전>_Lite.html`, 약 4MB, 오프라인 동작).
 
-**최신: v12.71.0** (흐름도 되돌리기 뒤 선택 유지·위 도구줄 1줄 여유) — `releases/v12.71.0/`
+**최신: v12.72.0** (양식 검색·즐겨찾기, 문서 점검, 서식 복사·일괄 변경, 엑셀 시트·열 선택) — `releases/v12.72.0/`
 
-최신 인계서: `docs/인계서_2026-12-25.md`(v12.71.0이 두 개인 점 먼저 확인) · 다른 도구에서 쓰는 법: `docs/인계서_v12.69.0.md` 2·3장 · Claude Code 밖 에이전트는 `AGENTS.md`부터
+최신 인계서: `docs/인계서_2026-12-25.md`(두 개였던 v12.71.0은 v12.72.0에서 합침) · 다른 도구에서 쓰는 법: `docs/인계서_v12.69.0.md` 2·3장 · Claude Code 밖 에이전트는 `AGENTS.md`부터
 
 ## 폴더
 | 경로 | 내용 |
@@ -20,12 +20,12 @@
 ## 빠른 사용
 ```bash
 pip install playwright                      # 브라우저 설치는 불필요 (tests/pcenv.py가 크롬을 찾음)
-bash tools/unpack.sh                         # → build/PageCraft_v12.71.0_Lite.html
-python3 -I tools/new_patch.py build/PageCraft_v12.71.0_Lite.html 12.72.0 "요약"
-python3 -I patch/patch_v12720.py build/PageCraft_v12.71.0_Lite.html build/PageCraft_v12.72.0_Lite.html
-bash tests/run.sh build/PageCraft_v12.71.0_Lite.html     # 회귀 전부 (약 10분)
-node tests/overlap.js build/PageCraft_v12.71.0_Lite.html # 단추 겹침 측정 (9크기×15상태, 마지막 줄 '문제 합계 0')
-bash tools/pack.sh 12.71.0                   # releases/v12.71.0/ zip 2개 (시험 그림·PPT는 자동 제외)
+bash tools/unpack.sh                         # → build/PageCraft_v12.72.0_Lite.html
+python3 -I tools/new_patch.py build/PageCraft_v12.72.0_Lite.html 12.73.0 "요약"
+python3 -I patch/patch_v12730.py build/PageCraft_v12.72.0_Lite.html build/PageCraft_v12.73.0_Lite.html
+bash tests/run.sh build/PageCraft_v12.72.0_Lite.html     # 회귀 전부 (약 10분)
+node tests/overlap.js build/PageCraft_v12.72.0_Lite.html # 단추 겹침 측정 (9크기×15상태, 마지막 줄 '문제 합계 0')
+bash tools/pack.sh 12.72.0                   # releases/v12.72.0/ zip 2개 (시험 그림·PPT는 자동 제외)
 ```
 
 ## 판 계보 (브랜치)
