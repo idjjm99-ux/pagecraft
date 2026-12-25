@@ -6,6 +6,8 @@
     - 고른 단계가 사라졌으면 단계 선택만 풀고 흐름도 선택은 유지
     - 글상자·표 등 다른 개체, 여러 개 선택은 예전 그대로. 저장 데이터 변화 없음
  2) 앱 안 설명서(PC_MANUAL) 8장에 한 줄
+ 3) 위 도구줄 2줄 고침: 1351~1499 폭에서 단추·칸 좌우 여백만 줄임(글씨·기능 그대로, 다른 폭은 안 건드림)
+    v12.70 [글상자] 단추로 1366 폭 여유 0px · 1440 폭 15px 넘침 → 글꼴에 따라 2줄이 되던 것
 Usage: python3 -I patch/patch_v12710.py <PageCraft_v12.70.0_Lite.html> <out.html>"""
 import sys
 src, out = sys.argv[1], sys.argv[2]
@@ -35,6 +37,10 @@ R(""" if(!previous)return;++mediaDocumentGeneration;mediaImportTokens.clear();st
 # ── 2) 앱 안 설명서 8장 ──
 R("""<kbd>Delete</kbd> 칸 삭제, <kbd>Esc</kbd> 고르기 해제입니다.</li>""",
   """<kbd>Delete</kbd> 칸 삭제, <kbd>Esc</kbd> 고르기 해제입니다.<br><kbd>Ctrl+Z</kbd>·<kbd>Ctrl+Y</kbd> 뒤에도 고른 흐름도와 칸이 그대로 유지됩니다.</li>""")
+
+# ── 3) 위 도구줄 1줄 유지(1351~1499 폭) ──
+R("#app .ribbon .eraser-size-control{font-size:0;gap:0}}",
+  "#app .ribbon .eraser-size-control{font-size:0;gap:0}}\n@media(min-width:1351px) and (max-width:1499px){#app .ribbon{column-gap:6px;padding-left:10px;padding-right:10px}#app .ribbon .ribbon-group{padding-right:6px}#app .ribbon .tool-btn{min-width:50px;padding-left:6px;padding-right:6px}}")
 
 # ── 버전 문자열(BUILD_VERSION·하단 서명. <title>은 v12.46부터 문서 제목이라 안 건드림) ──
 R("const BUILD_VERSION='PageCraft v12.70.0 · 사용법 메뉴·앱 안 설명서·글상자 단추·빈 페이지 시작 안내·임시저장 바로 복구·새 문서 양식';", "const BUILD_VERSION='PageCraft v12.71.0 · 흐름도 되돌리기 뒤 선택 유지';")

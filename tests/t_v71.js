@@ -81,5 +81,13 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   { const t = await p.evaluate(() => { RvGuide.manual('chart'); return document.querySelector('#pcManualPane')?.textContent || ''; }); ok(/뒤에도 고른 흐름도와 칸이 그대로/.test(t), '분야별 설명서 8장에 안내'); await key('Escape'); }
   ok(!p.errs.length, '오류 없음', JSON.stringify(p.errs));
   await b.close();
+
+  // ── 8) 위 도구줄 1줄 + 여유 폭(1351~1499) · 그 밖 폭은 예전 여백 그대로 ──
+  { const W = [1365, 1366, 1400, 1440, 1470, 1350, 1500], res = {};
+    const one = async w => { const o = await open(file, { width: w, height: 768 }); res[w] = await o.p.evaluate(() => { const r = document.querySelector('.ribbon'), cs = getComputedStyle(r), k = [...r.children].filter(e => e.offsetParent), t = r.querySelector('.tool-btn'), need = k.reduce((a, e) => a + e.getBoundingClientRect().width, 0) + (k.length - 1) * parseFloat(cs.columnGap);
+      return { rows: new Set(k.map(e => Math.round(e.getBoundingClientRect().top))).size, spare: Math.round(r.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - need), gap: cs.columnGap, min: getComputedStyle(t).minWidth, cut: [...r.querySelectorAll('.tool-btn')].filter(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1).length }; }); await o.b.close(); };
+    for (let i = 0; i < W.length; i += 3) await Promise.all(W.slice(i, i + 3).map(one));
+    for (const w of W.slice(0, 5)) ok(res[w].rows === 1 && res[w].spare >= 12 && !res[w].cut, `${w}폭 도구줄 1줄·여유 12px 이상·글자 안 잘림`, JSON.stringify(res[w]));
+    for (const w of [1350, 1500]) ok(res[w].gap === '8px' && res[w].min === '52px', `${w}폭 여백은 예전 그대로`, JSON.stringify(res[w])); }
   console.log(`== ${pass}/${pass + fail} 통과`); process.exit(fail ? 1 : 0);
 })().catch(e => { console.log('FAIL 예외 ' + e.message); console.log(`== ${pass}/${pass + fail + 1} 통과`); process.exit(1); });
