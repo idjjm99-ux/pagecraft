@@ -154,11 +154,12 @@ async function handleDrag(p, id, corner, dx, dy, shift) {
     const P = await q.evaluate(() => Revival.getProject().pages.map(p => p.id)), idx = async () => P.indexOf(await q.evaluate(() => Revival.navigationSnapshot().presentId));
     await q.evaluate(id => Revival.startPresentation(id), P[0]); await q.waitForTimeout(900);
     const btn = q.locator('#presentation [data-action=pcClickNext]'); ok(await btn.isVisible(), '발표 도구줄 [클릭 넘김] 단추');
-    ok(await btn.getAttribute('aria-pressed') === 'true' && /켬/.test(await btn.textContent()), '기본: 켬(예전 동작 그대로)', await btn.textContent());
+    const state = () => q.locator('#presentation [data-action=pcClickNext]').evaluate(b => (b.getAttribute('aria-checked') ?? b.getAttribute('aria-pressed')) + ' ' + (b.title || b.dataset.pcTipTitle)); // v12.73부터 토글 스위치(aria-checked)
+    ok(/^true .*: 켬/.test(await state()), '기본: 켬(예전 동작 그대로)', await state());
     const vb = await q.locator('#presentationViewport').boundingBox(); const blank = async () => { await q.mouse.click(vb.x + 8, vb.y + vb.height - 8); await q.waitForTimeout(650); };
     await blank(); ok(await idx() === 1, '켬: 빈 곳 클릭 → 다음', await idx());
     await btn.click(); await q.waitForTimeout(300); ok(await idx() === 1, '단추 누름 자체는 안 넘김', await idx());
-    ok(await btn.getAttribute('aria-pressed') === 'false' && /끔/.test(await btn.textContent()), '누르면 끔', await btn.textContent());
+    ok(/^false .*: 끔/.test(await state()), '누르면 끔', await state());
     ok(await q.evaluate(() => localStorage.getItem('pc-click-next')) === '0', '이 PC에 기억(문서 데이터 아님)');
     await blank(); ok(await idx() === 1, '끔: 빈 곳 클릭해도 안 넘김', await idx());
     await q.keyboard.press('ArrowRight'); await q.waitForTimeout(650); ok(await idx() === 2, '끔이어도 → 키는 넘김', await idx());
@@ -167,7 +168,7 @@ async function handleDrag(p, id, corner, dx, dy, shift) {
     await q.keyboard.press('Escape'); await q.waitForTimeout(400);
     await q.reload(); await q.waitForTimeout(1500); await q.keyboard.press('Escape');
     await q.evaluate(id => Revival.startPresentation(id), P[0]); await q.waitForTimeout(900);
-    ok(await q.locator('#presentation [data-action=pcClickNext]').getAttribute('aria-pressed') === 'false', '다시 열어도 끔 유지');
+    ok(/^false/.test(await state()), '다시 열어도 끔 유지');
     await q.locator('#presentation [data-action=pcClickNext]').click(); await q.waitForTimeout(300); await blank(); ok(await idx() === 1, '다시 켜면 클릭 넘김', await idx());
     ok(!q.errs.length, '발표 오류 없음', JSON.stringify(q.errs)); await b4.close(); }
 
