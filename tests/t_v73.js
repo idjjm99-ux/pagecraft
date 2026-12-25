@@ -45,7 +45,7 @@ async function rules(b) {
   ok(await p.evaluate(() => localStorage.getItem('pc-nav-mode')) === 'line', '이 PC에 기억');
   await T.go(1, ['ArrowRight', 'Space', 'PageDown', 'Enter'], 5, '순서대로: →·Space·PageDown·Enter 한 쪽씩'); await T.go(5, ['ArrowRight'], 6, '순서대로: 장 끝을 지나 다음 쪽'); await T.go(3, ['ArrowLeft', 'Backspace'], 1, '순서대로: ←·Backspace');
   await T.go(1, ['ArrowDown', 'ArrowDown', 'ArrowUp'], 2, '순서대로: ↓·↑ = 다음·이전'); await T.go(1, ['5', 'Enter'], 5, '순서대로: 카드 있는 쪽도 5+Enter = 5쪽');
-  await T.start(1); await p.keyboard.press('2'); await p.waitForTimeout(300); ok(await T.at() === 1, '순서대로: 숫자만으론 안 넘어감', await T.at()); await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+  await T.start(1); await p.keyboard.press('2'); await p.waitForTimeout(300); ok(await T.at() === 2, '순서대로: 목차에서도 숫자 2 = 2쪽(v12.74부터 Enter 없이)', await T.at());
   await T.start(T.N); ok(await p.locator('#presentation [data-action=nextSlide]').isDisabled() && !await p.locator('#presentation [data-action=prevSlide]').isDisabled(), '순서대로: 끝 쪽 [뒷페이지]만 꺼짐');
   await T.start(1); ok(await p.locator('#presentation [data-action=prevSlide]').isDisabled() && !await p.locator('#presentation [data-action=nextSlide]').isDisabled(), '순서대로: 1쪽 [앞페이지]만 꺼짐');
   await p.locator('#presentation [data-action=nextSlide]').click(); await p.waitForTimeout(450); ok(await T.at() === 2, '순서대로: [뒷페이지] 단추', await T.at());

@@ -126,15 +126,15 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await p.keyboard.press('Home'); await p.waitForTimeout(650); ok(await idx() === 0, 'Home → 처음 쪽');
   // 한글 입력 상태(키 값 ㅜ, 코드 KeyN)
   await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ㅜ', code: 'KeyN', bubbles: true, cancelable: true }))); await p.waitForTimeout(650); ok(await idx() === 1, '한글 상태 N(ㅜ) → 다음');
-  // 번호 + Enter
-  await p.keyboard.press('5'); await p.waitForTimeout(150);
-  { const m = await p.evaluate(() => document.querySelector('#pcGoto')?.textContent || ''); ok(/5쪽으로/.test(m), '번호 치면 안내', m); ok(await idx() === 1, '번호만으론 안 넘어감'); }
-  await p.keyboard.press('Enter'); await p.waitForTimeout(650); ok(await idx() === 4, '5 + Enter → 5쪽', await idx());
+  // 번호 + Enter (v12.74부터 번호만 눌러도 넘어감: 뒤에 숫자가 더 올 수 있는 1은 0.6초 기다림)
+  await p.keyboard.press('1'); await p.waitForTimeout(150);
+  { const m = await p.evaluate(() => document.querySelector('#pcGoto')?.textContent || ''); ok(/1쪽으로/.test(m), '번호 치면 안내', m); ok(await idx() === 1, '기다리는 동안은 안 넘어감'); }
+  await p.keyboard.press('Escape'); await p.keyboard.press('5'); await p.keyboard.press('Enter'); await p.waitForTimeout(650); ok(await idx() === 4, '5 + Enter → 5쪽', await idx());
   await p.keyboard.press('1'); await p.keyboard.press('0'); await p.keyboard.press('Enter'); await p.waitForTimeout(650); ok(await idx() === 9, '10 + Enter → 10쪽', await idx());
-  await p.keyboard.press('9'); await p.keyboard.press('9'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
+  await p.keyboard.press('1'); await p.keyboard.press('9'); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
   { const m = await p.evaluate(() => document.querySelector('#pcGoto')?.textContent || ''); ok(/없습니다/.test(m) && await idx() === 9, '없는 쪽 → 안내만', m); }
   await p.waitForTimeout(1900);
-  await p.keyboard.press('3'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.keyboard.press('1'); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.querySelector('#presentation').hidden && !document.querySelector('#pcGoto')), '번호 치던 중 Esc → 번호만 지움(발표 계속)');
   // 마우스로 누른 도구 단추에 포커스가 남아도 Space = 다음 한 쪽
   { const i0 = await idx(); await p.click('#presentation [data-action=prevSlide]'); await p.waitForTimeout(650); await p.keyboard.press('Space'); await p.waitForTimeout(650); ok(await idx() === i0, '도구 단추 누른 뒤 Space → 다음 한 쪽(단추 다시 안 눌림)', i0 + ' → ' + (await idx())); }
@@ -167,7 +167,7 @@ const pcVer = async (p, file) => { const bv = await p.evaluate(() => Revival.bui
   await p.keyboard.press('ArrowUp'); await p.waitForTimeout(650); ok(await idx2() === 0, '↑ → 위 단계', await idx2());
   await p.keyboard.press('2'); await p.waitForTimeout(650); ok(await idx2() === 2, '카드 있는 쪽 숫자 2 → 둘째 카드 바로', await idx2());
   await p.keyboard.press('0'); await p.waitForTimeout(650); ok(await idx2() === 0, '0 → 처음', await idx2());
-  await p.keyboard.press('1'); await p.waitForTimeout(650); await p.keyboard.press('1'); await p.waitForTimeout(650); ok(await idx2() === 3, '장 안 카드로 내려감', await idx2());
+  await p.keyboard.press('1'); await p.waitForTimeout(900); await p.keyboard.press('1'); await p.waitForTimeout(900); ok(await idx2() === 3, '장 안 카드로 내려감', await idx2());
   await p.keyboard.press('Space'); await p.waitForTimeout(650); ok(await idx2() === 4, '같은 장 안 Space → 다음', await idx2());
   await p.keyboard.press('Backspace'); await p.waitForTimeout(650); ok(await idx2() === 3, '같은 장 안 Backspace → 이전', await idx2());
   // 발표자 보기 창: 배지 보임 · 같은 넘김 키
